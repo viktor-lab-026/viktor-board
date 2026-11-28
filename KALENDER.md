@@ -27,6 +27,7 @@ Gemeinsamer Kalender: Jeder mit dem Link trägt Termine ein, sieht, wer sie eing
 
 ```
 members(id uuid pk, name text, email citext unique, token uuid unique,
+        unsub_token uuid unique default gen_random_uuid(),
         notify_email bool default true, notify_push bool default true, created_at)
 events(id uuid pk, title text, description text, location text,
        starts_at timestamptz, ends_at timestamptz, all_day bool,
@@ -44,8 +45,9 @@ Eine Function unter `<SUPABASE_URL>/functions/v1/kalender`. CORS offen (`*`), `O
 ### POST (JSON)
 
 Body immer `{ "action": "...", "key": "<KALENDER_KEY>", "token": "<member token, falls vorhanden>", ... }`.
-Antwort `200 { ... }` oder Fehler `{ "error": "<code>", "message": "<deutscher Text>" }` mit Status 400/401/403/404/429.
-Fehlercodes: `bad_key` (401), `bad_token` (401), `forbidden` (403), `not_found` (404), `invalid` (400), `rate_limited` (429).
+Antwort `200 { ... }` oder Fehler `{ "error": "<code>", "message": "<deutscher Text>" }` mit Status 400/401/403/404/429/500.
+Fehlercodes: `bad_key` (401), `bad_token` (401), `forbidden` (403), `not_found` (404), `invalid` (400), `rate_limited` (429), `server` (500, unerwarteter interner Fehler).
+Ausnahme: Die Aktion `unsubscribe` braucht weder `key` noch `token`.
 
 Event-Objekt in allen Antworten:
 
@@ -64,7 +66,7 @@ Bei `all_day` ist `starts_at` Mitternacht UTC des ersten Tages und `ends_at` Mit
 | `join` | `name`, `email` | neu: `{ status:"joined", token, member }`. E-Mail schon bekannt: `{ status:"mail_sent" }`, die Function schickt einen Link `APP_URL?k=<key>&t=<token>` an die Adresse (kein Token in der Antwort, sonst könnte man sich als andere ausgeben). |
 | `me` | – (token Pflicht) | `{ member }` |
 | `me_update` | `name?`, `notify_email?`, `notify_push?` | `{ member }` |
-| `list` | `from?` (ISO, Standard: heute minus 1 Tag) | `{ events:[...], vapid_public_key }`, aufsteigend nach `starts_at`. Token optional (ohne: `mine`/`attending` = false). |
+| `list` | `from?` (ISO, Standard: heute minus 1 Tag) | `{ events:[...], vapid_public_key }`, aufsteigend nach `starts_at`. Token optional (ohne: `mine`/`attending` = false). `vapid_public_key` ist `null`, wenn Push nicht eingerichtet ist. |
 | `event_create` | `title`, `starts_at`, `ends_at`, `all_day`, `description?`, `location?` | `{ event }` + Benachrichtigung an alle anderen Mitglieder |
 | `event_update` | `id` + Felder wie create | `{ event }`, nur Ersteller; `sequence`+1; Benachrichtigung an Angemeldete |
 | `event_delete` | `id` | `{ ok:true }`, nur Ersteller; Absage-Mail (ICS `METHOD:CANCEL`) an Angemeldete |
@@ -72,6 +74,7 @@ Bei `all_day` ist `starts_at` Mitternacht UTC des ersten Tages und `ends_at` Mit
 | `signout` | `event_id` | `{ event }` (keine Benachrichtigung) |
 | `push_subscribe` | `subscription` (PushSubscription-JSON) | `{ ok:true }` |
 | `push_unsubscribe` | `endpoint` | `{ ok:true }` |
+| `unsubscribe` | `unsub_token` (ohne `key`, ohne `token`) | `{ ok:true }`, setzt `notify_email=false`; unbekanntes Token → `not_found` |
 
 `member` = `{ id, name, email, notify_email, notify_push }` (eigene E-Mail darf man sehen).
 
@@ -83,14 +86,16 @@ Grenzen: `title` 1–120 Zeichen, `description` ≤ 2000, `location` ≤ 200, `n
 |---|---|
 | `?ics=<eventId>&key=<key>` | `text/calendar`, ein Termin, `Content-Disposition: attachment; filename="termin.ics"` |
 | `?feed=1&key=<key>` | `text/calendar`, alle Termine (zum Abonnieren per `webcal://`) |
-| `?unsubscribe=<token>` | setzt `notify_email=false`, kleine HTML-Bestätigung |
+| `?unsubscribe=<unsub_token>` | ändert nichts (Schutz vor Link-Scannern), sondern leitet per 302 auf `APP_URL?abmelden=<unsub_token>` weiter. Die Seite zeigt dort eine Schaltfläche und ruft die POST-Aktion `unsubscribe` auf. Ungültiges Token → Weiterleitung mit leerem `abmelden=`. |
 
 ### Benachrichtigungen
 
 - **Neuer Termin:** an alle Mitglieder außer dem Ersteller. Mail mit Titel, Zeit, Ort, „eingetragen von <Name>“, Link zum Kalender, ICS im Anhang. Push mit denselben Kerninfos.
 - **Anmeldung:** an Ersteller und übrige Angemeldete: „<Name> kommt zu <Titel>“.
 - **Änderung/Absage:** an Angemeldete, mit aktualisiertem ICS (gleiche `UID`, höhere `SEQUENCE`).
-- Jede Mail hat unten einen Abmeldelink (`?unsubscribe=<token>`). Push-Abos mit Status 404/410 werden gelöscht.
+- **Push-Payload** (JSON-String an den Service Worker): `{ "title", "body", "url": "APP_URL?k=<key>", "tag": "event-<eventId>", "event_id" }`.
+- Jede Mail hat unten einen Abmeldelink (`?unsubscribe=<unsub_token>`, nie das Geräte-Token). Das Geräte-Token steht ausschließlich in der „Gerät verbinden“-Mail. Kein `List-Unsubscribe`-Header.
+- Push-Abos mit Status 404/410 werden gelöscht.
 - Versandfehler dürfen die eigentliche Aktion nie scheitern lassen.
 
 ### ICS
@@ -102,6 +107,8 @@ Grenzen: `title` 1–120 Zeichen, `description` ≤ 2000, `location` ≤ 200, `n
 `KALENDER_KEY`, `APP_URL`, `RESEND_API_KEY`, `MAIL_FROM`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` setzt Supabase selbst). Fehlt `RESEND_API_KEY` oder VAPID, wird der jeweilige Kanal still übersprungen.
 
 ## Einrichtung
+
+**Stand 28.11.2026:** Bis auf den Mailversand (Schritt 5 und die zugehörigen Secrets in Schritt 7) ist alles für das Projekt „Event Kalender“ (`ychbmtwrzuawvgfqnepn`) erledigt: Tabellen angelegt und als Migration vermerkt, Secrets `KALENDER_KEY`, `APP_URL` und VAPID gesetzt, Function deployt, URL in `kalender-config.js` eingetragen. Offen ist nur der Mailversand (Resend-Konto, `RESEND_API_KEY` und `MAIL_FROM` als Secrets). Die Anleitung unten gilt für eine Neueinrichtung.
 
 Einmalig, etwa 30 Minuten. Du brauchst einen Rechner mit Terminal (Mac: Programm „Terminal“) und Node.js (https://nodejs.org, „LTS“ installieren). Alle Befehle werden im Ordner dieses Repos ausgeführt (`cd` in den Ordner `viktor-board`).
 
