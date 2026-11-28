@@ -3,4 +3,4 @@
 //   api: "https://<projekt>.supabase.co/functions/v1/kalender"
 // Bleibt "api" leer, läuft die Seite im Demo-Modus: alle Daten liegen dann
 // nur im localStorage dieses Browsers, nichts wird verschickt.
-window.KALENDER = { api: "" };
+window.KALENDER = { api: "https://ychbmtwrzuawvgfqnepn.supabase.co/functions/v1/kalender" };
