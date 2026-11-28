@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Kalender">
 <meta name="theme-color" content="#FDF3F7">
 <meta name="referrer" content="no-referrer">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="kalender-logo.svg">
+<link rel="apple-touch-icon" href="kalender-icon-180.png">
 <link rel="manifest" href="kalender.webmanifest">
 <title>Kalender</title>
 <style>
@@ -52,6 +53,8 @@
     border:1px solid var(--edge); border-radius:24px; box-shadow:var(--shadow), inset 0 1px 0 var(--shine);
   }
 
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:64px;height:64px;flex:none}
   header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 4px 18px;flex-wrap:wrap}
   .kicker{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
   h1{font-size:30px;line-height:1.1;margin:4px 0 0;font-weight:700;letter-spacing:-.02em}
@@ -219,10 +222,13 @@
 
 <main>
   <header class="top">
-    <div>
-      <div class="kicker" id="kicker">Gemeinsamer Kalender</div>
-      <h1>Termine</h1>
-      <div class="hello" id="hello"></div>
+    <div class="brand">
+      <img class="logo" src="kalender-logo.svg" alt="" width="64" height="64">
+      <div>
+        <div class="kicker" id="kicker">Gemeinsamer Kalender</div>
+        <h1>Termine</h1>
+        <div class="hello" id="hello"></div>
+      </div>
     </div>
     <div class="pills">
       <span class="pill glass demo" id="demoPill" hidden title="Die Seite ist noch mit keinem Server verbunden. Alles bleibt nur in diesem Browser.">Demo – noch nicht verbunden</span>
