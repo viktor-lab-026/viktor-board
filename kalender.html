@@ -7,49 +7,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kalender">
-<meta name="theme-color" content="#F4EEE6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B1714" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FDF3F7">
 <meta name="referrer" content="no-referrer">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="kalender.webmanifest">
 <title>Kalender</title>
 <style>
   :root{
-    --bg:#F4EEE6; --ink:#1E1E1D; --ink-2:#5A544E; --ink-3:#675F57;
-    --coral:#D96548;            /* Akzent für Flächen, Punkte, Linien */
-    --coral-ink:#A3442C;        /* Coral als Schrift (Kontrast >= 4.5:1) */
-    --coral-btn:#B44C33; --on-coral:#fff;
-    --coral-soft:rgba(217,101,72,.14);
-    --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.74);
-    --edge:rgba(255,255,255,.8); --edge-low:rgba(30,30,29,.08);
-    --field:rgba(255,255,255,.85); --field-edge:rgba(30,30,29,.16);
-    --shine:rgba(255,255,255,.9); --shadow:0 10px 30px rgba(80,50,30,.10), 0 1px 2px rgba(80,50,30,.06);
-    --blob1:#F2B8A2; --blob2:#E9D7BF; --blob3:#F7CDB8;
-    --ok:#4E7A5C; --scrim:rgba(30,20,14,.28); --sheet:rgba(250,246,241,.95);
-  }
-  @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
-      --bg:#1B1714; --ink:#F4EEE6; --ink-2:#C2B8AE; --ink-3:#A39A90;
-      --coral:#E77A5E; --coral-ink:#EE8E74; --coral-btn:#E77A5E; --on-coral:#1B1714;
-      --coral-soft:rgba(231,122,94,.18);
-      --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.12);
-      --edge:rgba(255,255,255,.16); --edge-low:rgba(255,255,255,.08);
-      --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
-      --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
-      --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
-      --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
-    }
-  }
-  :root[data-theme="dark"]{
-    --bg:#1B1714; --ink:#F4EEE6; --ink-2:#C2B8AE; --ink-3:#A39A90;
-    --coral:#E77A5E; --coral-ink:#EE8E74; --coral-btn:#E77A5E; --on-coral:#1B1714;
-    --coral-soft:rgba(231,122,94,.18);
-    --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.12);
-    --edge:rgba(255,255,255,.16); --edge-low:rgba(255,255,255,.08);
-    --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
-    --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
-    --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
-    --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
+    color-scheme:light;
+    --bg:#FDF3F7; --ink:#1F1A1D; --ink-2:#5A4E54; --ink-3:#675A61;
+    --coral:#E8508F;            /* Akzent (Pink) für Flächen, Punkte, Linien */
+    --coral-ink:#B0245F;        /* Pink als Schrift (Kontrast >= 4.5:1) */
+    --coral-btn:#C2356F; --on-coral:#fff;
+    --coral-soft:rgba(232,80,143,.14);
+    --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.78);
+    --edge:rgba(255,255,255,.85); --edge-low:rgba(31,26,29,.08);
+    --field:rgba(255,255,255,.9); --field-edge:rgba(31,26,29,.16);
+    --shine:rgba(255,255,255,.9); --shadow:0 10px 30px rgba(120,40,80,.10), 0 1px 2px rgba(120,40,80,.06);
+    --blob1:#F9B8D3; --blob2:#FBDDE9; --blob3:#F7C6DD;
+    --ok:#4E7A5C; --scrim:rgba(40,16,28,.28); --sheet:rgba(254,247,250,.96);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0}

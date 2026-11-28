@@ -5,8 +5,8 @@
   "start_url": "./kalender.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F4EEE6",
-  "theme_color": "#F4EEE6",
+  "background_color": "#FDF3F7",
+  "theme_color": "#FDF3F7",
   "lang": "de",
   "icons": [
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
