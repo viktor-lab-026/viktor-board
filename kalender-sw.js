@@ -1,4 +1,5 @@
 // Service Worker für den Kalender – nur Push-Mitteilungen, kein Caching.
+// Payload (JSON): { title, body, url, tag, event_id }.
 // Bewusst ohne fetch-Handler: alle Anfragen gehen ganz normal ans Netz.
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -18,8 +19,10 @@ self.addEventListener("push", event => {
     icon: "icon-512.png",
     badge: "apple-touch-icon.png",
     lang: "de",
-    data: { url: data.url ? String(data.url) : DEFAULT_URL }
+    data: { url: data.url ? String(data.url) : DEFAULT_URL, event_id: data.event_id || null }
   };
+  // gleicher tag = neue Mitteilung ersetzt die alte zum selben Termin
+  if (data.tag) { options.tag = String(data.tag); options.renotify = true; }
   event.waitUntil(self.registration.showNotification(title, options));
 });
 

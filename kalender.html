@@ -536,9 +536,11 @@ class ApiError extends Error {
 }
 const STATUS = { bad_key:401, bad_token:401, forbidden:403, not_found:404, invalid:400, rate_limited:429 };
 
-async function api(action, payload){
-  const body = Object.assign({ action, key: getKey() }, payload || {});
-  const tok = getToken(); if(tok) body.token = tok;
+async function api(action, payload, opts){
+  // opts.bare: weder key noch token mitschicken (Abmelde-Link aus der E-Mail)
+  const bare = opts && opts.bare;
+  const body = Object.assign(bare ? { action } : { action, key: getKey() }, payload || {});
+  const tok = getToken(); if(tok && !bare) body.token = tok;
   if(DEMO) return demoApi(body);
   let r;
   try{
@@ -550,7 +552,7 @@ async function api(action, payload){
   try{ j = await r.json(); }catch(e){}
   if(!r.ok || (j && j.error)){
     const code = (j && j.error) || (r.status >= 500 ? "server" : "http_" + r.status);
-    const msg = (j && j.message) || (r.status >= 500
+    const msg = (j && j.message && code !== "server" ? j.message : "") || (code === "server" || r.status >= 500
       ? "Der Server hat gerade ein Problem. Bitte versuch es gleich noch einmal."
       : `Das hat nicht geklappt (Fehler ${r.status}).`);
     throw new ApiError(code, msg, r.status);
@@ -642,6 +644,7 @@ const Demo = {
     return { v:1, members:[anna,jonas,mira], events:[e1,e2,e3,e4,e5], signups, subs:[], joins:[] };
   }
 };
+function done0(db, r){ Demo.save(db); return clone(r); }
 function demoFail(code, message){ throw new ApiError(code, message, STATUS[code]); }
 function demoValidate(p){
   const title = String(p.title == null ? "" : p.title).trim();
@@ -657,6 +660,11 @@ function demoValidate(p){
 async function demoApi(body){
   await sleep(160);
   const db = Demo.load();
+  if(body.action === "unsubscribe"){
+    const m = body.unsub_token ? db.members.find(x => (x.unsub || x.token) === body.unsub_token) : null;
+    if(!m) demoFail("not_found", "Dieser Abmelde-Link ist ungültig.");
+    m.notify_email = false; return done0(db, { ok:true });
+  }
   if(!body.key || body.key === "falsch") demoFail("bad_key", "Dieser Kalender-Link ist ungültig.");
   const me = body.token ? db.members.find(m => m.token === body.token) : null;
   if(body.token && !me) demoFail("bad_token", "Dieses Gerät ist nicht mehr verbunden.");
@@ -763,10 +771,11 @@ function dropToken(tellUser){
 /* =========================================================================
    Adresszeile: ?k= und ?t= übernehmen und wieder entfernen
    ========================================================================= */
-let linkToken = false;
+let linkToken = false, unsubValue = null;
 (function readUrl(){
   let params;
   try{ params = new URLSearchParams(location.search); }catch(e){ return; }
+  if(params.has("abmelden")) unsubValue = (params.get("abmelden") || "").trim();
   const k = (params.get("k") || "").trim(), t = (params.get("t") || "").trim();
   if(k){ if(k !== getKey()) ls.del(K.cache); ls.set(K.key, k); }
   if(t){ setToken(t); setMember(null); linkToken = true; }
@@ -1086,10 +1095,10 @@ function renderSub(){
   $("subText").textContent = "Abonniere den Kalender, dann tauchen neue und geänderte Termine von selbst in deiner Kalender-App auf.";
   acts.append(h("a", { class:"btn primary", href:webcalUrl() }, icon("sub"), "Kalender abonnieren"));
   acts.append(h("button", { class:"btn", type:"button", onclick: async () => {
-    const ok = await copyText(webcalUrl());
+    const ok = await copyText(feedUrl());
     toast(ok ? "Abo-Adresse kopiert." : "Kopieren ging nicht – halte den Abonnieren-Knopf gedrückt und kopiere den Link.", !ok);
   } }, icon("copy"), "Adresse kopieren"));
-  $("subNote").textContent = "Für Google Kalender: Adresse kopieren und dort unter „Per URL hinzufügen“ einfügen (webcal:// durch https:// ersetzen).";
+  $("subNote").textContent = "Die kopierte Adresse passt auch für Google Kalender („Per URL hinzufügen“).";
 }
 
 /* =========================================================================
@@ -1180,7 +1189,7 @@ function fillForm(v){
   F.title.value = v.title || ""; F.allDay.checked = !!v.all_day;
   F.sd.value = v.sd || ""; F.st.value = v.st || ""; F.ed.value = v.ed || ""; F.et.value = v.et || "";
   F.loc.value = v.location || ""; F.desc.value = v.description || "";
-  F.ed.dataset.follow = F.ed.value === F.sd.value ? "1" : "0";
+  rememberStart();
   syncAllDay(); updateCounters();
 }
 function defaults(day){
@@ -1232,20 +1241,25 @@ function openEventForm(ev, day){
 $("draftDiscard").addEventListener("click", () => { ls.del(K.draft); fillForm(defaults()); $("draftNote").hidden = true; F.title.focus(); });
 
 F.allDay.addEventListener("change", () => { syncAllDay(); saveDraft(); });
-F.sd.addEventListener("change", () => {
-  // Ende mitziehen, damit man es nicht zweimal einstellen muss
-  if(!F.ed.value || F.ed.value < F.sd.value || F.ed.dataset.follow !== "0"){ F.ed.value = F.sd.value; F.ed.dataset.follow = "1"; }
-  saveDraft();
-});
-F.ed.addEventListener("change", () => { F.ed.dataset.follow = F.ed.value === F.sd.value ? "1" : "0"; saveDraft(); });
-F.st.addEventListener("change", () => {
-  if(F.st.value && F.sd.value === F.ed.value && (!F.et.value || F.et.value <= F.st.value)){
-    const [hh,mm] = F.st.value.split(":").map(Number); const t = hh*60 + mm + 120;
-    if(t < 24*60) F.et.value = `${pad(Math.floor(t/60))}:${pad(t%60)}`;
-    else { F.et.value = `${pad(Math.floor((t-1440)/60))}:${pad(t%60)}`; F.ed.value = addDays(F.sd.value, 1); }
+// Wird der Beginn verschoben, wandert das Ende mit (gleiche Dauer) – man stellt es nicht zweimal ein.
+// Rechnung in "Wanduhr-Minuten" (UTC-Arithmetik), damit eine Zeitumstellung nichts verschiebt.
+const wallMin = (d, t) => d ? Date.UTC(...d.split("-").map((x,i) => i === 1 ? x - 1 : +x)) / 60000 + (t ? t.split(":")[0]*60 + +t.split(":")[1] : 0) : NaN;
+function rememberStart(){ F.sd.dataset.prev = F.sd.value; F.st.dataset.prev = F.st.value; }
+function shiftEnd(){
+  const oldS = wallMin(F.sd.dataset.prev, F.st.dataset.prev), newS = wallMin(F.sd.value, F.st.value);
+  const oldE = wallMin(F.ed.value, F.et.value);
+  if(isNaN(newS)) return rememberStart();
+  let dur = (!isNaN(oldS) && !isNaN(oldE) && oldE > oldS) ? oldE - oldS : 120;
+  if(F.allDay.checked && F.ed.value && F.sd.dataset.prev && F.ed.value >= F.sd.dataset.prev){
+    dur = wallMin(F.ed.value) - wallMin(F.sd.dataset.prev);
   }
-  saveDraft();
-});
+  const e = new Date((newS + dur) * 60000);
+  F.ed.value = e.toISOString().slice(0,10);
+  if(!F.allDay.checked) F.et.value = e.toISOString().slice(11,16);
+  rememberStart();
+}
+F.sd.addEventListener("change", () => { shiftEnd(); saveDraft(); });
+F.st.addEventListener("change", () => { shiftEnd(); saveDraft(); });
 $("evForm").addEventListener("input", () => { updateCounters(); saveDraft(); });
 
 function validateForm(v){
@@ -1500,6 +1514,44 @@ function start(){
   linkToken = false;
 }
 
+/* Abmelde-Link aus einer E-Mail: ?abmelden=<wert> (ohne Schlüssel) */
+function showUnsub(){
+  $("app").hidden = true; $("dock").hidden = true; $("gate").hidden = false;
+  setSync("", "E-Mail-Abmeldung");
+  $("gateTitle").textContent = "E-Mails abbestellen";
+  $("gateText").textContent = "Mit einem Klick bekommst du keine E-Mails mehr aus dem gemeinsamen Kalender. Einschalten kannst du sie jederzeit wieder in den Einstellungen.";
+  $("gateText2").textContent = "";
+  const acts = $("gateActions"); acts.replaceChildren();
+  const btn = h("button", { class:"btn primary", type:"button" }, "Keine E-Mails mehr erhalten");
+  const cleanUrl = () => {
+    try{ const p = new URLSearchParams(location.search); p.delete("abmelden"); const q = p.toString();
+      history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash); }catch(e){}
+  };
+  const toCal = () => getKey() ? h("button", { class:"btn", type:"button", onclick: () => { unsubValue = null; start(); } }, "Zum Kalender") : null;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.textContent = "Einen Moment …";
+    try{
+      await api("unsubscribe", { unsub_token: unsubValue }, { bare:true });
+      cleanUrl();
+      $("gateTitle").textContent = "Abgemeldet";
+      $("gateText").textContent = "Du bekommst keine E-Mails mehr aus dem Kalender. Wenn du es dir anders überlegst: In den Einstellungen des Kalenders lässt sich die E-Mail-Benachrichtigung wieder einschalten.";
+      acts.replaceChildren(...[toCal()].filter(Boolean));
+      if(S.member){ S.member.notify_email = false; setMember(S.member); }
+    }catch(e){
+      if(e.code === "not_found"){
+        cleanUrl();
+        $("gateTitle").textContent = "Link ungültig";
+        $("gateText").textContent = "Dieser Abmelde-Link funktioniert nicht (mehr). Du kannst die E-Mails aber jederzeit in den Einstellungen des Kalenders abschalten.";
+        acts.replaceChildren(...[toCal()].filter(Boolean));
+      } else {
+        toast(e.message || "Das hat nicht geklappt. Bitte versuch es noch einmal.", true);
+        btn.disabled = false; btn.textContent = "Keine E-Mails mehr erhalten";
+      }
+    }
+  });
+  acts.append(btn);
+}
+
 $("mPrev").append(icon("left")); $("mNext").append(icon("right"));
 $("mPrev").addEventListener("click", () => shiftMonth(-1));
 $("mNext").addEventListener("click", () => shiftMonth(1));
@@ -1518,7 +1570,8 @@ if("serviceWorker" in navigator){
 setInterval(() => { if(!document.hidden && S.loadedAt && !S.loadFailed) setSync("ok", standText()); }, 60000);
 
 if(DEMO) $("demoPill").hidden = false;
-if(getKey()) start(); else showGate("nokey");
+if(unsubValue !== null) showUnsub();
+else if(getKey()) start(); else showGate("nokey");
 </script>
 </body>
 </html>
