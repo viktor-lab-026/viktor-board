@@ -103,4 +103,67 @@ Grenzen: `title` 1–120 Zeichen, `description` ≤ 2000, `location` ≤ 200, `n
 
 ## Einrichtung
 
-Siehe Abschnitt „Einrichtung“ am Ende (wird mit der Umsetzung ergänzt).
+Einmalig, etwa 30 Minuten. Du brauchst einen Rechner mit Terminal (Mac: Programm „Terminal“) und Node.js (https://nodejs.org, „LTS“ installieren). Alle Befehle werden im Ordner dieses Repos ausgeführt (`cd` in den Ordner `viktor-board`).
+
+1. **Supabase-Projekt anlegen.** Auf https://supabase.com kostenlos registrieren → „New project“. Name z. B. `kalender`, Region „Frankfurt (eu-central-1)“, ein Datenbank-Passwort vergeben und notieren. Warten, bis das Projekt bereit ist. Unter *Project Settings → General* steht die **Reference ID** (z. B. `abcdefghijklmnop`); die brauchst du gleich.
+
+2. **Supabase-CLI anmelden und verknüpfen.**
+   ```sh
+   npx supabase login                                  # öffnet den Browser, dort bestätigen
+   npx supabase link --project-ref <REFERENCE_ID>      # fragt nach dem Datenbank-Passwort aus Schritt 1
+   ```
+   (Wer die CLI fest installiert hat, lässt `npx` einfach weg.)
+
+3. **Tabellen anlegen.**
+   ```sh
+   npx supabase db push
+   ```
+   Legt `members`, `events`, `signups`, `push_subscriptions` und `rate_hits` an. Alle Tabellen sind per RLS gesperrt; nur die Function kommt heran.
+
+4. **VAPID-Schlüssel für Push erzeugen.**
+   ```sh
+   npx web-push generate-vapid-keys
+   ```
+   Gibt einen *Public Key* und einen *Private Key* aus. Beide notieren; der private Schlüssel ist geheim.
+
+5. **Resend für E-Mails einrichten.** Auf https://resend.com registrieren. Unter *Domains* eine eigene Domain (oder Subdomain, z. B. `mail.deinedomain.de`) hinzufügen und die angezeigten DNS-Einträge (TXT/MX) bei deinem Domain-Anbieter eintragen, bis Resend „Verified“ zeigt. Dann unter *API Keys* einen Schlüssel mit „Sending access“ anlegen (beginnt mit `re_`). Ohne verifizierte Domain kann Resend nur an deine eigene Adresse senden.
+
+6. **Kalender-Schlüssel ausdenken.** Eine lange Zufallszeichenfolge, z. B.:
+   ```sh
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+   Das ist `KALENDER_KEY` – wer ihn kennt, kommt in den Kalender.
+
+7. **Secrets setzen.** Werte in spitzen Klammern ersetzen (eine Zeile, Anführungszeichen beibehalten):
+   ```sh
+   npx supabase secrets set \
+     KALENDER_KEY="<Schlüssel aus Schritt 6>" \
+     APP_URL="https://<github-name>.github.io/viktor-board/kalender.html" \
+     RESEND_API_KEY="<re_... aus Schritt 5>" \
+     MAIL_FROM="Eventkalender <kalender@mail.deinedomain.de>" \
+     VAPID_PUBLIC_KEY="<Public Key aus Schritt 4>" \
+     VAPID_PRIVATE_KEY="<Private Key aus Schritt 4>" \
+     VAPID_SUBJECT="mailto:<deine Adresse>"
+   ```
+   `SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` setzt Supabase selbst. Fehlen die Resend- oder VAPID-Werte, läuft der Kalender trotzdem, nur ohne Mail bzw. Push. Kontrolle: `npx supabase secrets list`.
+
+8. **Function hochladen.**
+   ```sh
+   npx supabase functions deploy kalender
+   ```
+   `verify_jwt = false` kommt aus `supabase/config.toml`. Die Function-URL lautet
+   `https://<REFERENCE_ID>.supabase.co/functions/v1/kalender`.
+
+9. **URL ins Frontend eintragen.** In `kalender-config.js`:
+   ```js
+   window.KALENDER = { api: "https://<REFERENCE_ID>.supabase.co/functions/v1/kalender" };
+   ```
+   Committen und pushen, damit GitHub Pages die neue Fassung ausliefert.
+
+10. **Link teilen.** `https://<github-name>.github.io/viktor-board/kalender.html?k=<KALENDER_KEY>` an alle schicken, die mitmachen sollen. Wer den Link öffnet, gibt Name und E-Mail an und ist dabei. Für Push auf dem iPhone muss die Seite über „Teilen → Zum Home-Bildschirm“ installiert werden.
+
+**Prüfen:** `https://<REFERENCE_ID>.supabase.co/functions/v1/kalender?feed=1&key=<KALENDER_KEY>` im Browser öffnen – es sollte eine Kalenderdatei kommen. Fehler zeigt das Supabase-Dashboard unter *Edge Functions → kalender → Logs*.
+
+**Schlüssel wechseln** (z. B. wenn der Link in falsche Hände geraten ist): neuen `KALENDER_KEY` per `npx supabase secrets set KALENDER_KEY="..."` setzen und den neuen Link verteilen. Bestehende Mitglieder bleiben erhalten, alte Links und Feed-Abos funktionieren dann nicht mehr.
+
+**Für Entwickler:** Tests laufen mit `cd supabase/functions && deno test tests/`.

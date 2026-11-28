@@ -91,8 +91,7 @@ export function bool(v: unknown, label: string): boolean {
   return v;
 }
 
-const ISO_RE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2}))?$/;
+const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:\d{2}))?$/;
 
 /**
  * Strenges ISO-8601-Datum mit Zeitzone (`2026-12-05T17:00:00Z`, `...+01:00`).

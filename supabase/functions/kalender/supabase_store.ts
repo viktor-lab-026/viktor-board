@@ -1,18 +1,11 @@
 // Store-Implementierung mit supabase-js und Service-Role-Key (umgeht RLS).
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import type {
-  EventFull,
-  EventInput,
-  Member,
-  MemberPatch,
-  PersonRef,
-  PushSubscriptionRow,
-  Store,
-} from "./types.ts";
+import type { EventFull, EventInput, Member, MemberPatch, PersonRef, PushSubscriptionRow, Store } from "./types.ts";
 
 const MEMBER_COLS = "id,name,email,token,notify_email,notify_push,created_at";
-const EVENT_SELECT = "id,title,description,location,starts_at,ends_at,all_day,created_by,sequence,created_at,updated_at," +
+const EVENT_SELECT =
+  "id,title,description,location,starts_at,ends_at,all_day,created_by,sequence,created_at,updated_at," +
   "creator:members!events_created_by_fkey(id,name)," +
   "signups(created_at,member:members!signups_member_id_fkey(id,name))";
 
@@ -104,13 +97,16 @@ export class SupabaseStore implements Store {
   }
 
   async createEvent(input: EventInput & { created_by: string }): Promise<EventFull> {
-    const row = check(await this.db.from("events").insert(input).select(EVENT_SELECT).single()) as unknown as EventJoinRow;
+    const row = check(
+      await this.db.from("events").insert(input).select(EVENT_SELECT).single(),
+    ) as unknown as EventJoinRow;
     return mapEvent(row);
   }
 
   async updateEvent(id: string, patch: EventInput & { sequence: number; updated_at: string }): Promise<EventFull> {
-    const row = check(await this.db.from("events").update(patch).eq("id", id).select(EVENT_SELECT).single()) as unknown as
-      EventJoinRow;
+    const row = check(
+      await this.db.from("events").update(patch).eq("id", id).select(EVENT_SELECT).single(),
+    ) as unknown as EventJoinRow;
     return mapEvent(row);
   }
 
@@ -121,7 +117,10 @@ export class SupabaseStore implements Store {
   async addSignup(eventId: string, memberId: string): Promise<boolean> {
     const rows = check(
       await this.db.from("signups")
-        .upsert({ event_id: eventId, member_id: memberId }, { onConflict: "event_id,member_id", ignoreDuplicates: true })
+        .upsert({ event_id: eventId, member_id: memberId }, {
+          onConflict: "event_id,member_id",
+          ignoreDuplicates: true,
+        })
         .select("event_id"),
     ) as unknown[] | null;
     return (rows?.length ?? 0) > 0;

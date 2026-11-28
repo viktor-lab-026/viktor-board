@@ -8,8 +8,8 @@ import {
   mailNewEvent,
   mailSignup,
   mailUpdatedEvent,
-  pushPayload,
   type PushPayload,
+  pushPayload,
   unsubscribePage,
 } from "./messages.ts";
 import type { Deps, EventFull, MailMessage, Member } from "./types.ts";
@@ -235,7 +235,12 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     async join(b) {
       const name = v.singleLine(b.name, "Name", 1, 60);
       const email = v.email(b.email);
-      await rateLimit("join", email, LIMITS.joinPerHour, "Zu viele Anmeldeversuche. Bitte in einer Stunde erneut versuchen.");
+      await rateLimit(
+        "join",
+        email,
+        LIMITS.joinPerHour,
+        "Zu viele Anmeldeversuche. Bitte in einer Stunde erneut versuchen.",
+      );
       let existing = await store.getMemberByEmail(email);
       if (!existing) {
         const created = await store.createMember({ name, email, token: newToken() });
@@ -286,7 +291,12 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     async event_create(b) {
       const me = await memberFromToken(b.token, true);
       const fields = v.eventFields(b);
-      await rateLimit("event_create", me.id, LIMITS.createPerHour, "Du hast in der letzten Stunde schon viele Termine eingetragen. Bitte später weitermachen.");
+      await rateLimit(
+        "event_create",
+        me.id,
+        LIMITS.createPerHour,
+        "Du hast in der letzten Stunde schon viele Termine eingetragen. Bitte später weitermachen.",
+      );
       const ev = await store.createEvent({ ...fields, created_by: me.id });
       await dispatch(async () => {
         const others = (await store.listMembers()).filter((m) => m.id !== me.id);
@@ -296,7 +306,11 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
           (m) => ({
             to: m.email,
             ...mailNewEvent(ev, mailCtx(m)),
-            attachments: [{ filename: "termin.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=PUBLISH" }],
+            attachments: [{
+              filename: "termin.ics",
+              content: ics,
+              contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+            }],
           }),
           pushPayload("new", ev, calendarUrl()),
         );
@@ -307,7 +321,9 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     async event_update(b) {
       const me = await memberFromToken(b.token, true);
       const old = await loadEvent(b.id);
-      if (old.created_by !== me.id) throw new ApiError("forbidden", "Nur wer den Termin eingetragen hat, darf ihn ändern.");
+      if (old.created_by !== me.id) {
+        throw new ApiError("forbidden", "Nur wer den Termin eingetragen hat, darf ihn ändern.");
+      }
       const fields = v.eventFields({
         title: b.title !== undefined ? b.title : old.title,
         description: b.description !== undefined ? b.description : old.description,
@@ -329,7 +345,11 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
           (m) => ({
             to: m.email,
             ...mailUpdatedEvent(ev, mailCtx(m)),
-            attachments: [{ filename: "termin.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=PUBLISH" }],
+            attachments: [{
+              filename: "termin.ics",
+              content: ics,
+              contentType: "text/calendar; charset=utf-8; method=PUBLISH",
+            }],
           }),
           pushPayload("update", ev, calendarUrl()),
         );
@@ -340,7 +360,9 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     async event_delete(b) {
       const me = await memberFromToken(b.token, true);
       const ev = await loadEvent(b.id);
-      if (ev.created_by !== me.id) throw new ApiError("forbidden", "Nur wer den Termin eingetragen hat, darf ihn löschen.");
+      if (ev.created_by !== me.id) {
+        throw new ApiError("forbidden", "Nur wer den Termin eingetragen hat, darf ihn löschen.");
+      }
       await store.deleteEvent(ev.id);
       await dispatch(async () => {
         const recipients = await membersByIds(ev.attendees.map((a) => a.id).filter((id) => id !== me.id));
@@ -350,7 +372,11 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
           (m) => ({
             to: m.email,
             ...mailCancelledEvent(ev, mailCtx(m)),
-            attachments: [{ filename: "absage.ics", content: ics, contentType: "text/calendar; charset=utf-8; method=CANCEL" }],
+            attachments: [{
+              filename: "absage.ics",
+              content: ics,
+              contentType: "text/calendar; charset=utf-8; method=CANCEL",
+            }],
           }),
           pushPayload("cancel", ev, calendarUrl()),
         );

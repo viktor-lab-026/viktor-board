@@ -1,6 +1,6 @@
 // Mailversand über die Resend-HTTP-API (nur fetch, keine npm-Abhängigkeit).
 
-import type { MailMessage, Mailer } from "./types.ts";
+import type { Mailer, MailMessage } from "./types.ts";
 
 export function base64Utf8(s: string): string {
   const bytes = new TextEncoder().encode(s);

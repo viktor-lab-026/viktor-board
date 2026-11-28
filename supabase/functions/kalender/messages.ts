@@ -37,7 +37,12 @@ const fmtDayLong = new Intl.DateTimeFormat("de-DE", {
   year: "numeric",
 });
 const fmtTime = new Intl.DateTimeFormat("de-DE", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-const fmtBerlinDay = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const fmtBerlinDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
 // Ganztägig: gespeichert als Mitternacht UTC → Kalendertag in UTC formatieren.
 const fmtDateUtc = new Intl.DateTimeFormat("de-DE", {
   timeZone: "UTC",
@@ -70,7 +75,8 @@ export interface MailContext {
 }
 
 function layout(innerHtml: string, innerText: string, ctx: MailContext) {
-  const html = `<!doctype html><html lang="de"><body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:560px;margin:0 auto;padding:16px">
+  const html =
+    `<!doctype html><html lang="de"><body style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:560px;margin:0 auto;padding:16px">
 ${innerHtml}
 <p><a href="${escapeHtml(ctx.calendarUrl)}">Zum Kalender</a></p>
 <hr style="border:none;border-top:1px solid #ddd;margin:24px 0 8px">
@@ -161,7 +167,9 @@ export function mailLoginLink(name: string, loginUrl: string, ctx: MailContext):
   const { html, text } = layout(
     `<p>Hallo ${escapeHtml(name)},</p>
 <p>mit dieser E-Mail-Adresse ist schon jemand im Eventkalender eingetragen. Über diesen Link meldest du dich auf diesem Gerät an:</p>
-<p><a href="${escapeHtml(loginUrl)}" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Im Kalender anmelden</a></p>
+<p><a href="${
+      escapeHtml(loginUrl)
+    }" style="display:inline-block;background:#2563eb;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Im Kalender anmelden</a></p>
 <p style="color:#555">Der Link ist dein persönlicher Zugang – bitte nicht weitergeben. Wenn du das nicht angefordert hast, kannst du diese Mail ignorieren.</p>`,
     `Hallo ${name},
 
@@ -204,5 +212,9 @@ export function unsubscribePage(ok: boolean): string {
   const msg = ok
     ? "Du bekommst ab jetzt keine E-Mails mehr vom Eventkalender. Du kannst sie im Kalender unter deinen Einstellungen wieder einschalten."
     : "Dieser Abmeldelink ist ungültig oder abgelaufen.";
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${ok ? "Abgemeldet" : "Link ungültig"}</title></head><body style="font-family:system-ui,sans-serif;max-width:480px;margin:48px auto;padding:0 16px;line-height:1.5"><h1 style="font-size:20px">${ok ? "Abgemeldet" : "Link ungültig"}</h1><p>${msg}</p></body></html>`;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${
+    ok ? "Abgemeldet" : "Link ungültig"
+  }</title></head><body style="font-family:system-ui,sans-serif;max-width:480px;margin:48px auto;padding:0 16px;line-height:1.5"><h1 style="font-size:20px">${
+    ok ? "Abgemeldet" : "Link ungültig"
+  }</h1><p>${msg}</p></body></html>`;
 }
