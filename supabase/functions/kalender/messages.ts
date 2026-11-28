@@ -180,7 +180,7 @@ ${loginUrl}
 Der Link ist dein persönlicher Zugang – bitte nicht weitergeben. Wenn du das nicht angefordert hast, kannst du diese Mail ignorieren.`,
     ctx,
   );
-  return { subject: "Dein Link zum Eventkalender", html, text };
+  return { subject: "Gerät verbinden: dein Link zum Eventkalender", html, text };
 }
 
 export interface PushPayload {
@@ -206,15 +206,4 @@ export function pushPayload(
     signup: { title: `${who} kommt zu ${ev.title}`, body: `${when}${loc}` },
   } as const;
   return { ...map[kind], url: calendarUrl, tag: `event-${ev.id}`, event_id: ev.id };
-}
-
-export function unsubscribePage(ok: boolean): string {
-  const msg = ok
-    ? "Du bekommst ab jetzt keine E-Mails mehr vom Eventkalender. Du kannst sie im Kalender unter deinen Einstellungen wieder einschalten."
-    : "Dieser Abmeldelink ist ungültig oder abgelaufen.";
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${
-    ok ? "Abgemeldet" : "Link ungültig"
-  }</title></head><body style="font-family:system-ui,sans-serif;max-width:480px;margin:48px auto;padding:0 16px;line-height:1.5"><h1 style="font-size:20px">${
-    ok ? "Abgemeldet" : "Link ungültig"
-  }</h1><p>${msg}</p></body></html>`;
 }

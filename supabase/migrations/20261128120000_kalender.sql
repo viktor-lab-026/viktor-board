@@ -10,7 +10,8 @@ create table public.members (
   id            uuid primary key default gen_random_uuid(),
   name          text not null check (char_length(name) between 1 and 60),
   email         extensions.citext not null unique check (char_length(email::text) <= 254),
-  token         uuid not null unique default gen_random_uuid(),
+  token         uuid not null unique default gen_random_uuid(),  -- Geräte-Token (Zugang)
+  unsub_token   uuid not null unique default gen_random_uuid(),  -- nur für Abmeldelinks in Mails
   notify_email  boolean not null default true,
   notify_push   boolean not null default true,
   created_at    timestamptz not null default now()

@@ -89,11 +89,16 @@
   @keyframes pulse{50%{opacity:.3}}
 
   .layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+  .side{display:contents}
   .col{min-width:0}
+  /* Handy: Mitmachen, Monat, Liste, Abo – in dieser Reihenfolge */
+  #joinCard{order:0} #monthCard{order:1} .col{order:2} #subCard{order:3;margin-top:8px}
+  @media (max-width:899px){ .day{height:36px} }
   @media (min-width:900px){
-    .layout{grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}
-    .side{position:sticky;top:18px}
+    .layout{grid-template-columns:330px minmax(0,1fr);column-gap:22px;row-gap:0;align-items:start}
+    .side{display:flex;flex-direction:column;gap:14px;min-width:0;grid-column:1;grid-row:1 / span 2;position:sticky;top:18px}
+    #joinCard{grid-column:2;grid-row:1;margin-bottom:14px} .col{grid-column:2;grid-row:2}
+    #subCard{margin-top:0}
   }
 
   .card{padding:18px 18px 16px}
@@ -257,6 +262,11 @@
   </section>
 
   <div class="layout" id="app" hidden>
+    <section class="glass card" id="joinCard" hidden>
+      <h2>Mitmachen</h2>
+      <p>Lesen geht ohne Anmeldung. Um Termine einzutragen oder dich anzumelden, sag kurz, wer du bist.</p>
+      <button class="btn primary" id="joinBtn">Beitreten</button>
+    </section>
     <aside class="side">
       <section class="glass card" id="monthCard" aria-label="Monatsübersicht">
         <div class="month-head">
@@ -276,11 +286,6 @@
     </aside>
 
     <div class="col">
-      <section class="glass card" id="joinCard" hidden style="margin-bottom:14px">
-        <h2>Mitmachen</h2>
-        <p>Lesen geht ohne Anmeldung. Um Termine einzutragen oder dich anzumelden, sag kurz, wer du bist.</p>
-        <button class="btn primary" id="joinBtn">Beitreten</button>
-      </section>
       <div class="glass filter" id="filterBar" hidden>
         <span id="filterTxt"></span>
         <button class="btn quiet" id="filterClear">Alle zeigen</button>

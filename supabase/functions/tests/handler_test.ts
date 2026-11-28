@@ -139,7 +139,7 @@ Deno.test("join neu: Token + member mit eigener E-Mail; bekannt: mail_sent ohne 
   assertEquals(mail.to, "anna@example.org");
   assertStringIncludes(mail.text, `k=${KEY}`);
   assertStringIncludes(mail.text, `t=${r.body.token}`);
-  assertStringIncludes(mail.text, `${FN_URL}?unsubscribe=${r.body.token}`);
+  assertStringIncludes(mail.text, `${FN_URL}?unsubscribe=${s.store.members[0].unsub_token}`);
   assertEquals(s.store.members.length, 1);
   assertEquals(s.store.members[0].name, "Anna"); // Name wird nicht überschrieben
 });
@@ -257,7 +257,8 @@ Deno.test("event_create: Benachrichtigung an alle anderen, nicht an den Erstelle
   assertStringIncludes(mail.text, "Samstag, 5. Dezember 2026, 18:00–21:00 Uhr"); // Europe/Berlin
   assertStringIncludes(mail.html, "Bring &lt;Salat&gt; mit &amp; gute Laune");
   assertFalse(mail.html.includes("<Salat>"));
-  assertStringIncludes(mail.html, `unsubscribe=${ben.token}`);
+  assertStringIncludes(mail.html, `unsubscribe=${s.store.members.find((m) => m.id === ben.id)!.unsub_token}`);
+  assertFalse(mail.html.includes(ben.token) || mail.text.includes(ben.token));
   assertEquals(mail.attachments?.[0].filename, "termin.ics");
   assertStringIncludes(mail.attachments![0].content, `UID:${ev.id}@kalender`);
   assertFalse(mail.attachments![0].content.includes("anna@x.de"));
@@ -543,19 +544,70 @@ Deno.test("GET ics und feed", async () => {
   assertEquals((await post(s, { action: "list", from: "2026-01-01T00:00:00Z" })).body.events.length, 1);
 });
 
-Deno.test("GET unsubscribe setzt notify_email=false und antwortet mit HTML", async () => {
+Deno.test("GET unsubscribe leitet nur weiter und meldet nicht ab", async () => {
+  const s = setup();
+  await join(s, "Anna", "anna@x.de");
+  const unsub = s.store.members[0].unsub_token;
+  const res = await s.handle(new Request(`${FN_URL}?unsubscribe=${unsub}`));
+  assertEquals(res.status, 302);
+  assertEquals(
+    res.headers.get("location"),
+    `https://example.github.io/viktor-board/kalender.html?abmelden=${unsub}`,
+  );
+  assertEquals(s.store.members[0].notify_email, true); // GET ändert nichts
+  const bad = await s.handle(new Request(`${FN_URL}?unsubscribe=%3Cscript%3E`));
+  assertEquals(bad.status, 302);
+  assertEquals(bad.headers.get("location"), "https://example.github.io/viktor-board/kalender.html?abmelden=");
+});
+
+Deno.test("POST unsubscribe: ohne key/token, per unsub_token; Geräte-Token gilt nicht", async () => {
   const s = setup();
   const anna = await join(s, "Anna", "anna@x.de");
-  const r = await get(s, `unsubscribe=${anna.token}`);
-  assertEquals(r.status, 200);
-  assertStringIncludes(r.headers.get("content-type")!, "text/html");
-  assertStringIncludes(r.text, "keine E-Mails mehr");
+  const unsub = s.store.members[0].unsub_token;
+  const call = (body: Record<string, unknown>) =>
+    s.handle(new Request(FN_URL, { method: "POST", body: JSON.stringify(body) }));
+  // Geräte-Token ist kein Abmelde-Token
+  const wrong = await call({ action: "unsubscribe", unsub_token: anna.token });
+  assertEquals(wrong.status, 404);
+  assertEquals((await wrong.json()).error, "not_found");
+  assertEquals((await call({ action: "unsubscribe", unsub_token: "kaputt" })).status, 404);
+  assertEquals((await call({ action: "unsubscribe" })).status, 404);
+  assertEquals(s.store.members[0].notify_email, true);
+  const ok = await call({ action: "unsubscribe", unsub_token: unsub.toUpperCase() });
+  assertEquals(ok.status, 200);
+  assertEquals(await ok.json(), { ok: true });
   assertEquals(s.store.members[0].notify_email, false);
-  const bad = await get(s, `unsubscribe=${crypto.randomUUID()}`);
-  assertEquals(bad.status, 404);
-  const bad2 = await get(s, "unsubscribe=<script>");
-  assertEquals(bad2.status, 404);
-  assertFalse(bad2.text.includes("<script>"));
+  // erneut: weiterhin ok
+  assertEquals((await call({ action: "unsubscribe", unsub_token: unsub })).status, 200);
+  // unsub_token taucht in keiner Antwort an das Mitglied auf
+  const me = await post(s, { action: "me", token: anna.token });
+  assertFalse(me.raw.includes(unsub));
+});
+
+Deno.test("Geräte-Token steht nur in der „Gerät verbinden“-Mail", async () => {
+  const s = setup();
+  const anna = await join(s, "Anna", "anna@x.de");
+  const ben = await join(s, "Ben", "ben@x.de");
+  await post(s, {
+    action: "push_subscribe",
+    token: ben.token,
+    subscription: { endpoint: "https://push.example/ben", keys: { p256dh: "B".repeat(87), auth: "A".repeat(22) } },
+  });
+  const ev = (await post(s, { action: "event_create", token: anna.token, ...evBody() })).body.event;
+  await post(s, { action: "signup", token: ben.token, event_id: ev.id });
+  await post(s, { action: "event_update", token: anna.token, id: ev.id, title: "Neu" });
+  await post(s, { action: "event_delete", token: anna.token, id: ev.id });
+  await post(s, { action: "join", name: "Ben", email: "ben@x.de" }); // Gerät verbinden
+  const tokens = [anna.token, ben.token];
+  const loginMails = s.mailer.sent.filter((m) => m.subject.startsWith("Gerät verbinden"));
+  assertEquals(loginMails.length, 1);
+  assertStringIncludes(loginMails[0].text, `t=${ben.token}`);
+  for (const m of s.mailer.sent.filter((x) => !x.subject.startsWith("Gerät verbinden"))) {
+    const all = m.html + m.text + m.subject + (m.attachments ?? []).map((a) => a.content).join("");
+    for (const t of tokens) assertFalse(all.includes(t), m.subject);
+  }
+  assert(s.mailer.sent.length >= 4);
+  for (const p of s.push.sent) for (const t of tokens) assertFalse(p.payload.includes(t));
 });
 
 Deno.test("ungültige Anfragen: JSON, Aktion, Methode, Größe", async () => {

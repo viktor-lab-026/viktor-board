@@ -3,7 +3,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { EventFull, EventInput, Member, MemberPatch, PersonRef, PushSubscriptionRow, Store } from "./types.ts";
 
-const MEMBER_COLS = "id,name,email,token,notify_email,notify_push,created_at";
+const MEMBER_COLS = "id,name,email,token,unsub_token,notify_email,notify_push,created_at";
 const EVENT_SELECT =
   "id,title,description,location,starts_at,ends_at,all_day,created_by,sequence,created_at,updated_at," +
   "creator:members!events_created_by_fkey(id,name)," +
@@ -62,6 +62,12 @@ export class SupabaseStore implements Store {
 
   async getMemberByToken(token: string): Promise<Member | null> {
     return check(await this.db.from("members").select(MEMBER_COLS).eq("token", token).maybeSingle()) as Member | null;
+  }
+
+  async getMemberByUnsubToken(unsubToken: string): Promise<Member | null> {
+    return check(
+      await this.db.from("members").select(MEMBER_COLS).eq("unsub_token", unsubToken).maybeSingle(),
+    ) as Member | null;
   }
 
   async getMemberByEmail(email: string): Promise<Member | null> {

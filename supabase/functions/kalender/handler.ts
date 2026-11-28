@@ -10,7 +10,6 @@ import {
   mailUpdatedEvent,
   type PushPayload,
   pushPayload,
-  unsubscribePage,
 } from "./messages.ts";
 import type { Deps, EventFull, MailMessage, Member } from "./types.ts";
 import * as v from "./validate.ts";
@@ -123,7 +122,8 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
 
   const calendarUrl = () => withParams(config.appUrl, { k: config.kalenderKey });
   const loginUrl = (m: Member) => withParams(config.appUrl, { k: config.kalenderKey, t: m.token });
-  const unsubscribeUrl = (m: Member) => withParams(config.functionUrl, { unsubscribe: m.token });
+  // Abmeldelinks tragen nur das unsub_token, nie das Geräte-Token.
+  const unsubscribeUrl = (m: Member) => withParams(config.functionUrl, { unsubscribe: m.unsub_token });
   const icsOpts = () => ({ now: now(), organizerEmail: config.organizerEmail });
 
   function checkKey(key: unknown) {
@@ -427,17 +427,30 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     },
   };
 
+  async function unsubscribe(raw: unknown): Promise<Response> {
+    const m = v.isUuid(raw) ? await store.getMemberByUnsubToken(raw.toLowerCase()) : null;
+    if (!m) throw new ApiError("not_found", "Dieser Abmeldelink ist ungültig.");
+    if (m.notify_email) await store.updateMember(m.id, { notify_email: false });
+    return json({ ok: true });
+  }
+
   // ------------------------------------------------ GET
 
   async function handleGet(url: URL): Promise<Response> {
     const p = url.searchParams;
     if (p.has("unsubscribe")) {
-      const token = p.get("unsubscribe") ?? "";
-      const m = v.isUuid(token) ? await store.getMemberByToken(token.toLowerCase()) : null;
-      if (m && m.notify_email) await store.updateMember(m.id, { notify_email: false });
-      return new Response(unsubscribePage(!!m), {
-        status: m ? 200 : 404,
-        headers: { ...CORS_HEADERS, "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      // Nicht direkt abmelden (Link-Scanner rufen GET-Links auf): nur zur Seite
+      // weiterleiten; dort bestätigt man per POST-Aktion `unsubscribe`.
+      const raw = (p.get("unsubscribe") ?? "").trim();
+      const token = v.isUuid(raw) ? raw.toLowerCase() : "";
+      if (!config.appUrl) throw new ApiError("not_found", "Abmeldeseite ist nicht eingerichtet.");
+      return new Response(null, {
+        status: 302,
+        headers: {
+          ...CORS_HEADERS,
+          "Location": withParams(config.appUrl, { abmelden: token }),
+          "Cache-Control": "no-store",
+        },
       });
     }
     if (p.has("ics")) {
@@ -487,6 +500,8 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       }
       if (!body || typeof body !== "object" || Array.isArray(body)) throw new ApiError("invalid", "Ungültige Anfrage.");
       const b = body as Body;
+      // `unsubscribe` gilt ohne key und ohne token (Link aus der Mail).
+      if (b.action === "unsubscribe") return await unsubscribe(b.unsub_token);
       checkKey(b.key);
       const action = typeof b.action === "string" && Object.hasOwn(actions, b.action) ? actions[b.action] : null;
       if (!action) throw new ApiError("invalid", "Unbekannte Aktion.");

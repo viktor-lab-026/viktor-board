@@ -6,7 +6,10 @@ export interface Member {
   id: string;
   name: string;
   email: string;
+  /** Geräte-Token = Zugang. Steht nur in der „Gerät verbinden“-Mail. */
   token: string;
+  /** Eigenes Token nur für Abmeldelinks in Mails. */
+  unsub_token: string;
   notify_email: boolean;
   notify_push: boolean;
   created_at: string;
@@ -61,6 +64,7 @@ export interface MemberPatch {
 
 export interface Store {
   getMemberByToken(token: string): Promise<Member | null>;
+  getMemberByUnsubToken(unsubToken: string): Promise<Member | null>;
   getMemberByEmail(email: string): Promise<Member | null>;
   /** Legt ein Mitglied an. Gibt `null` zurück, wenn die E-Mail schon existiert. */
   createMember(input: { name: string; email: string; token: string }): Promise<Member | null>;

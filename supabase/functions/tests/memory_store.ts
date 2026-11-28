@@ -34,13 +34,23 @@ export class MemoryStore implements Store {
   getMemberByToken(token: string) {
     return Promise.resolve(structuredClone(this.members.find((m) => m.token === token) ?? null));
   }
+  getMemberByUnsubToken(unsubToken: string) {
+    return Promise.resolve(structuredClone(this.members.find((m) => m.unsub_token === unsubToken) ?? null));
+  }
   getMemberByEmail(email: string) {
     const e = email.toLowerCase();
     return Promise.resolve(structuredClone(this.members.find((m) => m.email.toLowerCase() === e) ?? null));
   }
   createMember(input: { name: string; email: string; token: string }) {
     if (this.members.some((m) => m.email.toLowerCase() === input.email.toLowerCase())) return Promise.resolve(null);
-    const m: Member = { id: this.id(), notify_email: true, notify_push: true, created_at: this.ts(), ...input };
+    const m: Member = {
+      id: this.id(),
+      unsub_token: this.id(),
+      notify_email: true,
+      notify_push: true,
+      created_at: this.ts(),
+      ...input,
+    };
     this.members.push(m);
     return Promise.resolve(structuredClone(m));
   }
