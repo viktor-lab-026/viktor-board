@@ -1,0 +1,1577 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kalender">
+<meta name="theme-color" content="#F4EEE6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1B1714" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="kalender.webmanifest">
+<title>Kalender</title>
+<style>
+  :root{
+    --bg:#F4EEE6; --ink:#1E1E1D; --ink-2:#5A544E; --ink-3:#675F57;
+    --coral:#D96548;            /* Akzent für Flächen, Punkte, Linien */
+    --coral-ink:#A3442C;        /* Coral als Schrift (Kontrast >= 4.5:1) */
+    --coral-btn:#B44C33; --on-coral:#fff;
+    --coral-soft:rgba(217,101,72,.14);
+    --glass:rgba(255,255,255,.58); --glass-strong:rgba(255,255,255,.74);
+    --edge:rgba(255,255,255,.8); --edge-low:rgba(30,30,29,.08);
+    --field:rgba(255,255,255,.85); --field-edge:rgba(30,30,29,.16);
+    --shine:rgba(255,255,255,.9); --shadow:0 10px 30px rgba(80,50,30,.10), 0 1px 2px rgba(80,50,30,.06);
+    --blob1:#F2B8A2; --blob2:#E9D7BF; --blob3:#F7CDB8;
+    --ok:#4E7A5C; --scrim:rgba(30,20,14,.28); --sheet:rgba(250,246,241,.95);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1B1714; --ink:#F4EEE6; --ink-2:#C2B8AE; --ink-3:#A39A90;
+      --coral:#E77A5E; --coral-ink:#EE8E74; --coral-btn:#E77A5E; --on-coral:#1B1714;
+      --coral-soft:rgba(231,122,94,.18);
+      --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.12);
+      --edge:rgba(255,255,255,.16); --edge-low:rgba(255,255,255,.08);
+      --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
+      --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
+      --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
+      --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1B1714; --ink:#F4EEE6; --ink-2:#C2B8AE; --ink-3:#A39A90;
+    --coral:#E77A5E; --coral-ink:#EE8E74; --coral-btn:#E77A5E; --on-coral:#1B1714;
+    --coral-soft:rgba(231,122,94,.18);
+    --glass:rgba(255,255,255,.07); --glass-strong:rgba(255,255,255,.12);
+    --edge:rgba(255,255,255,.16); --edge-low:rgba(255,255,255,.08);
+    --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
+    --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
+    --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
+    --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100dvh; overflow-x:hidden;
+  }
+  body.modal-open{overflow:hidden}
+  [hidden]{display:none!important}
+  :focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+  .scene{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+  .scene i{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75}
+  .scene i:nth-child(1){width:70vw;height:70vw;max-width:720px;max-height:720px;background:var(--blob1);top:-18vw;right:-22vw}
+  .scene i:nth-child(2){width:80vw;height:80vw;max-width:820px;max-height:820px;background:var(--blob2);top:45vh;left:-35vw}
+  .scene i:nth-child(3){width:55vw;height:55vw;max-width:560px;max-height:560px;background:var(--blob3);bottom:-15vw;right:-10vw;opacity:.5}
+
+  main{position:relative;z-index:1;max-width:1040px;margin:0 auto;
+    padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 110px)}
+
+  .glass{
+    position:relative; background:var(--glass);
+    -webkit-backdrop-filter:blur(28px) saturate(170%); backdrop-filter:blur(28px) saturate(170%);
+    border:1px solid var(--edge); border-radius:24px; box-shadow:var(--shadow), inset 0 1px 0 var(--shine);
+  }
+
+  header.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 4px 18px;flex-wrap:wrap}
+  .kicker{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  h1{font-size:30px;line-height:1.1;margin:4px 0 0;font-weight:700;letter-spacing:-.02em}
+  .hello{color:var(--ink-2);font-size:15px;margin-top:4px;min-height:1.45em}
+  .pills{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:2px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+  .pill b{width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+  .pill.ok b{background:var(--ok)} .pill.busy b{background:var(--coral);animation:pulse 1s infinite}
+  .pill.err b{background:var(--coral)}
+  .pill.demo{border-style:dashed}
+  @keyframes pulse{50%{opacity:.3}}
+
+  .layout{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  .side{display:contents}
+  .col{min-width:0}
+  /* Handy: Mitmachen, Monat, Liste, Abo – in dieser Reihenfolge */
+  #joinCard{order:0} #monthCard{order:1} .col{order:2} #subCard{order:3;margin-top:8px}
+  @media (min-width:900px){
+    .layout{grid-template-columns:330px minmax(0,1fr);column-gap:22px;row-gap:0;align-items:start}
+    .side{display:flex;flex-direction:column;gap:14px;min-width:0;grid-column:1;grid-row:1 / span 2;position:sticky;top:18px}
+    #joinCard{grid-column:2;grid-row:1;margin-bottom:14px} .col{grid-column:2;grid-row:2}
+    #subCard{margin-top:0}
+  }
+
+  .card{padding:18px 18px 16px}
+  .label{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .label span{font-weight:500;letter-spacing:0;text-transform:none}
+  .card h2{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+  .card p{margin:0 0 12px;color:var(--ink-2);font-size:15px}
+  .muted{color:var(--ink-3);font-size:13px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--field-edge);background:var(--glass-strong);color:var(--ink);font:inherit;font-size:14px;font-weight:600;
+    padding:9px 14px;min-height:40px;border-radius:999px;cursor:pointer;text-decoration:none;white-space:nowrap}
+  .btn svg{width:16px;height:16px;flex:none}
+  .btn.primary{background:var(--coral-btn);border-color:transparent;color:var(--on-coral)}
+  .btn.quiet{background:transparent;border-color:transparent;color:var(--coral-ink);padding-left:6px;padding-right:6px}
+  .btn.danger{color:var(--coral-ink)}
+  .btn:disabled{opacity:.55;cursor:default}
+  .link{background:none;border:0;padding:0;font:inherit;color:var(--coral-ink);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+
+  /* Monat */
+  .month-head{display:flex;align-items:center;justify-content:space-between;margin:-4px 0 8px}
+  .month-head strong{font-size:16px}
+  .icon-btn{width:40px;height:40px;border-radius:50%;border:0;background:transparent;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .icon-btn:disabled{opacity:.3;cursor:default}
+  .icon-btn svg{width:18px;height:18px}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+  .grid .wd{font-size:11px;font-weight:600;color:var(--ink-3);padding:2px 0 4px;letter-spacing:.03em}
+  .day{position:relative;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-variant-numeric:tabular-nums;
+    height:40px;border-radius:12px;cursor:pointer;padding:0 0 6px}
+  .day.out{visibility:hidden}
+  .day.past{color:var(--ink-3)}
+  .day.today{font-weight:700;color:var(--coral-ink)}
+  .day.today::before{content:"";position:absolute;inset:3px 4px;border-radius:10px;border:1.5px solid var(--coral);opacity:.6}
+  .day.sel{background:var(--coral-soft)}
+  .day .dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+  .day .dots i{width:5px;height:5px;border-radius:50%;background:var(--coral)}
+  @media (max-width:899px){ .day{height:36px;padding-bottom:5px} .day .dots{bottom:3px} }
+
+  /* Liste */
+  .filter{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;margin-bottom:14px;border-radius:999px}
+  .filter span{font-weight:600;font-size:15px}
+  .tzhint{margin:0 6px 12px}
+  .month-title{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:700;margin:22px 6px 6px}
+  .month-title:first-child{margin-top:4px}
+  .day-title{font-size:15px;font-weight:700;margin:14px 6px 8px;display:flex;gap:8px;align-items:baseline}
+  .day-title em{font-style:normal;color:var(--coral-ink)}
+  .events{display:flex;flex-direction:column;gap:10px}
+  .ev{padding:16px 18px 14px;border-radius:22px;scroll-margin-top:20px}
+  .ev.flash{animation:flash 1.6s ease}
+  @keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--coral),var(--shadow)}}
+  .ev-time{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--coral-ink);font-variant-numeric:tabular-nums}
+  .ev-title{font-size:18px;line-height:1.3;margin:4px 0 2px;font-weight:650;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .ev-meta{display:flex;flex-direction:column;gap:3px;color:var(--ink-2);font-size:14px;margin-top:4px}
+  .ev-meta div{display:flex;gap:7px;align-items:flex-start;overflow-wrap:anywhere}
+  .ev-meta svg{width:15px;height:15px;flex:none;margin-top:2px;color:var(--ink-3)}
+  .ev-desc{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0;font-size:15px;color:var(--ink)}
+  .ev-desc.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .ev-att{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge-low);font-size:14px;color:var(--ink-2)}
+  .ev-att strong{color:var(--ink)}
+  .ev-att .me{color:var(--coral-ink);font-weight:600}
+  .ev-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .ev.past{opacity:.72}
+  .empty{padding:22px 20px;text-align:left}
+  .empty p{margin:0 0 12px;color:var(--ink-2)}
+  details.past-box{margin-top:22px}
+  details.past-box summary{cursor:pointer;list-style:none;color:var(--ink-2);font-weight:600;font-size:14px;padding:10px 6px}
+  details.past-box summary::-webkit-details-marker{display:none}
+  details.past-box .events{margin-top:6px}
+  .skeleton{height:120px;border-radius:22px;opacity:.5}
+
+  .gate{max-width:520px;margin:10vh auto 0;padding:26px 22px}
+  .gate h2{font-size:22px;margin:0 0 8px}
+  .gate p{color:var(--ink-2);margin:0 0 12px}
+
+  /* Leiste unten */
+  .dock{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);
+    display:flex;gap:4px;padding:6px;border-radius:999px;max-width:calc(100vw - 24px)}
+  .dock button{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;
+    padding:10px 14px;min-height:44px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .dock button.primary{background:var(--coral-btn);color:var(--on-coral)}
+  .dock svg{width:17px;height:17px;flex:none}
+  @media (max-width:360px){ .dock .txt-opt{display:none} }
+
+  /* Dialoge */
+  .sheet-bg{position:fixed;inset:0;z-index:10;background:var(--scrim);display:none;align-items:flex-end}
+  .sheet-bg.show{display:flex}
+  .sheet{width:100%;max-width:560px;margin:0 auto;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
+    padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:var(--sheet)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .sheet{background:var(--bg)} }
+  @media (min-width:700px){
+    .sheet-bg{align-items:center}
+    .sheet{border-radius:28px;padding-bottom:20px;max-height:88dvh}
+  }
+  .sheet h2{margin:0 0 6px;font-size:20px;letter-spacing:-.01em}
+  .sheet > p, .sheet .lead{margin:0 0 14px;color:var(--ink-2);font-size:14px}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .field{display:block;margin-bottom:12px}
+  .field > span{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 5px 2px}
+  .field > span small{font-weight:500;color:var(--ink-3)}
+  input[type=text],input[type=email],input[type=date],input[type=time],textarea{
+    width:100%;font:inherit;font-size:16px;padding:11px 13px;border-radius:14px;border:1px solid var(--field-edge);
+    background:var(--field);color:var(--ink);min-height:46px;-webkit-appearance:none;appearance:none}
+  input[type=date],input[type=time]{display:block;min-width:0}
+  input::-webkit-date-and-time-value{text-align:left}
+  textarea{resize:vertical;min-height:96px;line-height:1.4}
+  input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}
+  .two{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+  .two .field{margin-bottom:0}
+  fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+  legend{font-size:13px;font-weight:600;color:var(--ink-2);margin:0 0 5px 2px;padding:0}
+  .check{display:flex;align-items:center;gap:10px;font-size:15px;margin:2px 2px 14px;cursor:pointer;min-height:32px}
+  .form-err{background:var(--coral-soft);color:var(--ink);border-radius:14px;padding:10px 13px;font-size:14px;margin:0 0 12px}
+  .form-note{font-size:13px;color:var(--ink-3);margin:-4px 2px 12px}
+  .actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+  .actions .spacer{flex:1}
+
+  .switch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--edge-low)}
+  .switch-row:first-of-type{border-top:0}
+  .switch-row label{flex:1;cursor:pointer}
+  .switch-row b{display:block;font-size:15px}
+  .switch-row small{display:block;color:var(--ink-2);font-size:13px;margin-top:2px}
+  input.switch{-webkit-appearance:none;appearance:none;width:50px;height:30px;border-radius:999px;background:var(--field-edge);position:relative;cursor:pointer;flex:none;margin:0;transition:background .2s}
+  input.switch::before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+  input.switch:checked{background:var(--coral-btn)}
+  input.switch:checked::before{transform:translateX(20px)}
+  input.switch:disabled{opacity:.5}
+  .set-block{margin:6px 0 16px}
+  .set-block h3{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px}
+  .inline{display:flex;gap:8px;align-items:stretch}
+  .inline input{flex:1;min-width:0}
+  .note{font-size:13px;color:var(--ink-2);margin:4px 0 0}
+
+  .toast{position:fixed;z-index:20;left:50%;transform:translate(-50%,20px);bottom:calc(env(safe-area-inset-bottom) + 84px);
+    max-width:min(460px,calc(100vw - 32px));width:max-content;padding:12px 16px;border-radius:16px;font-size:14px;
+    background:var(--ink);color:var(--bg);box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<main>
+  <header class="top">
+    <div>
+      <div class="kicker" id="kicker">Gemeinsamer Kalender</div>
+      <h1>Termine</h1>
+      <div class="hello" id="hello"></div>
+    </div>
+    <div class="pills">
+      <span class="pill glass demo" id="demoPill" hidden title="Die Seite ist noch mit keinem Server verbunden. Alles bleibt nur in diesem Browser.">Demo – noch nicht verbunden</span>
+      <span class="pill glass" id="sync" role="status" aria-live="polite"><b></b><span id="syncTxt">…</span></span>
+    </div>
+  </header>
+
+  <section class="glass gate" id="gate" hidden>
+    <h2 id="gateTitle"></h2>
+    <p id="gateText"></p>
+    <p id="gateText2" class="muted"></p>
+    <div class="row" id="gateActions"></div>
+  </section>
+
+  <div class="layout" id="app" hidden>
+    <section class="glass card" id="joinCard" hidden>
+      <h2>Mitmachen</h2>
+      <p>Lesen geht ohne Anmeldung. Um Termine einzutragen oder dich anzumelden, sag kurz, wer du bist.</p>
+      <button class="btn primary" id="joinBtn">Beitreten</button>
+    </section>
+    <aside class="side">
+      <section class="glass card" id="monthCard" aria-label="Monatsübersicht">
+        <div class="month-head">
+          <button class="icon-btn" id="mPrev" aria-label="Vorheriger Monat"></button>
+          <strong id="mTitle" aria-live="polite"></strong>
+          <button class="icon-btn" id="mNext" aria-label="Nächster Monat"></button>
+        </div>
+        <div class="grid" id="mGrid"></div>
+      </section>
+
+      <section class="glass card" id="subCard">
+        <div class="label">In deinen Kalender</div>
+        <p id="subText">Abonniere den Kalender, dann tauchen neue und geänderte Termine von selbst in deiner Kalender-App auf.</p>
+        <div class="row" id="subActions"></div>
+        <p class="muted" id="subNote" style="margin:10px 0 0"></p>
+      </section>
+    </aside>
+
+    <div class="col">
+      <div class="glass filter" id="filterBar" hidden>
+        <span id="filterTxt"></span>
+        <button class="btn quiet" id="filterClear">Alle zeigen</button>
+      </div>
+      <p class="muted tzhint" id="tzHint" hidden></p>
+      <div id="list" aria-live="polite"></div>
+    </div>
+  </div>
+</main>
+
+<nav class="dock glass" id="dock" aria-label="Aktionen" hidden>
+  <button id="dRefresh" aria-label="Neu laden"><span class="txt-opt">Neu laden</span></button>
+  <button id="dNew" class="primary">Termin</button>
+  <button id="dSettings" aria-label="Einstellungen"></button>
+</nav>
+
+<!-- Beitreten -->
+<div class="sheet-bg" id="joinSheet" aria-hidden="true">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="joinHead">
+    <div id="joinForm">
+      <h2 id="joinHead">Beitreten</h2>
+      <p>Dein Name ist für alle im Kalender sichtbar. Deine E-Mail-Adresse sieht niemand – sie ist nur für Benachrichtigungen und um dieses Gerät später wieder zu verbinden.</p>
+      <form id="jForm" novalidate>
+        <label class="field"><span>Name</span><input type="text" id="jName" maxlength="60" autocomplete="name" enterkeyhint="next" required></label>
+        <label class="field"><span>E-Mail</span><input type="email" id="jEmail" autocomplete="email" inputmode="email" enterkeyhint="go" required></label>
+        <div class="form-err" id="jErr" role="alert" hidden></div>
+        <div class="actions">
+          <button type="button" class="btn" data-close>Später</button>
+          <button type="submit" class="btn primary" id="jSubmit">Beitreten</button>
+        </div>
+      </form>
+    </div>
+    <div id="joinSent" hidden>
+      <h2 tabindex="-1" id="joinSentHead">Schau in dein Postfach</h2>
+      <p id="joinSentText"></p>
+      <p class="muted" id="joinSentDemo" hidden>Demo: Es wird keine echte E-Mail verschickt.</p>
+      <div class="actions">
+        <button type="button" class="btn" id="jAgain">Andere Adresse</button>
+        <button type="button" class="btn primary" data-close>Verstanden</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Termin -->
+<div class="sheet-bg" id="evSheet" aria-hidden="true" data-sticky>
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="evHead">
+    <div class="sheet-head"><h2 id="evHead">Neuer Termin</h2></div>
+    <p class="form-note" id="draftNote" hidden>Dein Entwurf von vorhin ist wieder da. <button type="button" class="link" id="draftDiscard">Verwerfen</button></p>
+    <form id="evForm" novalidate>
+      <label class="field"><span>Titel <small id="cTitle"></small></span><input type="text" id="fTitle" maxlength="120" required enterkeyhint="next"></label>
+      <label class="check"><input type="checkbox" id="fAllDay" class="switch"> Ganztägig</label>
+      <fieldset>
+        <legend>Beginn</legend>
+        <div class="two">
+          <label class="field"><span class="sr">Datum Beginn</span><input type="date" id="fStartDate" required></label>
+          <label class="field tm"><span class="sr">Uhrzeit Beginn</span><input type="time" id="fStartTime" step="300"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend id="endLegend">Ende</legend>
+        <div class="two">
+          <label class="field"><span class="sr">Datum Ende</span><input type="date" id="fEndDate" required></label>
+          <label class="field tm"><span class="sr">Uhrzeit Ende</span><input type="time" id="fEndTime" step="300"></label>
+        </div>
+      </fieldset>
+      <p class="form-note" id="tzNote" hidden></p>
+      <label class="field"><span>Ort <small id="cLoc"></small></span><input type="text" id="fLocation" maxlength="200" enterkeyhint="next"></label>
+      <label class="field"><span>Beschreibung <small id="cDesc"></small></span><textarea id="fDesc" maxlength="2000" rows="4"></textarea></label>
+      <div class="form-err" id="evErr" role="alert" hidden></div>
+      <div class="actions">
+        <button type="button" class="btn danger" id="evDelete" hidden>Löschen</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn" data-close>Abbrechen</button>
+        <button type="submit" class="btn primary" id="evSubmit">Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Einstellungen -->
+<div class="sheet-bg" id="setSheet" aria-hidden="true">
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="setHead">
+    <div class="sheet-head">
+      <h2 id="setHead">Einstellungen</h2>
+      <button type="button" class="btn" data-close>Fertig</button>
+    </div>
+    <div id="setBody"></div>
+  </div>
+</div>
+
+<!-- Rückfrage -->
+<div class="sheet-bg" id="confirmSheet" aria-hidden="true">
+  <div class="sheet glass" role="alertdialog" aria-modal="true" aria-labelledby="cfHead" aria-describedby="cfText">
+    <h2 id="cfHead"></h2>
+    <p id="cfText"></p>
+    <div class="actions">
+      <button type="button" class="btn" id="cfNo">Abbrechen</button>
+      <button type="button" class="btn primary" id="cfYes"></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="kalender-config.js"></script>
+<script>
+"use strict";
+/* =========================================================================
+   Grundlagen
+   ========================================================================= */
+const CFG = (window.KALENDER && typeof window.KALENDER === "object") ? window.KALENDER : {};
+const API_URL = String(CFG.api || "").trim();
+const DEMO = !API_URL;
+const TZ = "Europe/Berlin";
+const LIMITS = { title:120, description:2000, location:200, name:60 };
+const K = { key:"kal-key", token:"kal-token", member:"kal-member", cache:"kal-cache", draft:"kal-draft", demo:"kal-demo-db" };
+const DAY = 864e5;
+
+const $ = id => document.getElementById(id);
+const ls = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+  json(k){ try{ return JSON.parse(this.get(k)); }catch(e){ return null; } },
+  setJSON(k,v){ this.set(k, JSON.stringify(v)); }
+};
+const getKey = () => ls.get(K.key) || "";
+const getToken = () => ls.get(K.token) || "";
+
+// DOM-Helfer: Texte landen immer als Textknoten (nie innerHTML – Inhalte stammen von Fremden).
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  if(props) for(const [k,v] of Object.entries(props)){
+    if(v == null || v === false) continue;
+    if(k === "class") el.className = v;
+    else if(k === "text") el.textContent = v;
+    else if(k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : String(v));
+  }
+  for(const c of kids.flat()){
+    if(c == null || c === false) continue;
+    el.append(c instanceof Node ? c : String(c));
+  }
+  return el;
+}
+const ICONS = {
+  refresh:["M21 12a9 9 0 1 1-2.6-6.4","M21 4v5h-5"],
+  plus:["M12 5v14","M5 12h14"],
+  sliders:["M4 7h9","M17 7h3","M4 17h3","M11 17h9","M15 7m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0","M9 17m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"],
+  pin:["M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z","M12 11m-2 0a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"],
+  person:["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z","M4 21a8 8 0 0 1 16 0"],
+  calplus:["M4 6h16v14H4z","M4 10h16","M8 3v4","M16 3v4","M12 13v5","M9.5 15.5h5"],
+  left:["M15 6l-6 6 6 6"], right:["M9 6l6 6-6 6"],
+  check:["M5 12l5 5L20 7"],
+  copy:["M9 9h11v11H9z","M5 15H4V4h11v1"],
+  edit:["M4 20h4L19 9l-4-4L4 16z"],
+  sub:["M4 6h16v14H4z","M4 10h16","M8 3v4","M16 3v4","M8 14h3","M8 17h6"]
+};
+function icon(name){
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox","0 0 24 24"); svg.setAttribute("fill","none"); svg.setAttribute("stroke","currentColor");
+  svg.setAttribute("stroke-width","2"); svg.setAttribute("stroke-linecap","round"); svg.setAttribute("stroke-linejoin","round");
+  svg.setAttribute("aria-hidden","true");
+  for(const d of ICONS[name] || []){ const p = document.createElementNS(NS,"path"); p.setAttribute("d", d); svg.append(p); }
+  return svg;
+}
+
+function uuid(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const b = new Uint8Array(16); (window.crypto||{}).getRandomValues ? crypto.getRandomValues(b) : b.forEach((_,i)=>b[i]=Math.random()*256|0);
+  b[6] = (b[6]&15)|64; b[8] = (b[8]&63)|128;
+  const x = [...b].map(v=>v.toString(16).padStart(2,"0")).join("");
+  return `${x.slice(0,8)}-${x.slice(8,12)}-${x.slice(12,16)}-${x.slice(16,20)}-${x.slice(20)}`;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clone = o => JSON.parse(JSON.stringify(o));
+
+/* =========================================================================
+   Zeit: Anzeige in Europe/Berlin, Tage als "YYYY-MM-DD"
+   ========================================================================= */
+const fmtKeyBerlin = new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"});
+const fmtHM = new Intl.DateTimeFormat("de-DE",{timeZone:TZ,hour:"2-digit",minute:"2-digit"});
+const fmtDayLong = new Intl.DateTimeFormat("de-DE",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long"});
+const fmtMonth = new Intl.DateTimeFormat("de-DE",{timeZone:"UTC",month:"long",year:"numeric"});
+const WD = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+
+function berlinKey(d){
+  const p = {}; for(const x of fmtKeyBerlin.formatToParts(d)) p[x.type] = x.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+const utcKey = d => d.toISOString().slice(0,10);
+const keyToUTC = k => { const [y,m,d] = k.split("-").map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const addDays = (k,n) => utcKey(new Date(keyToUTC(k).getTime() + n*DAY));
+const todayKey = () => berlinKey(new Date());
+const shortDay = k => { const d = keyToUTC(k); return `${WD[d.getUTCDay()]} ${d.getUTCDate()}.${d.getUTCMonth()+1}.`; };
+const hm = d => fmtHM.format(d);
+
+// erster und letzter (inklusiver) Tag eines Termins
+function evFirstKey(ev){ const s = new Date(ev.starts_at); return ev.all_day ? utcKey(s) : berlinKey(s); }
+function evLastKey(ev){
+  const e = new Date(ev.ends_at);
+  if(ev.all_day) return utcKey(new Date(e.getTime() - DAY));          // ends_at ist exklusiv
+  const s = new Date(ev.starts_at);
+  return berlinKey(new Date(Math.max(s.getTime(), e.getTime() - 1)));   // Ende um 00:00 zählt zum Vortag
+}
+function evCovers(ev, k){ return evFirstKey(ev) <= k && k <= evLastKey(ev); }
+function timeText(ev){
+  const s = new Date(ev.starts_at), e = new Date(ev.ends_at);
+  const a = evFirstKey(ev), b = evLastKey(ev);
+  if(ev.all_day) return a === b ? "Ganztägig" : `Ganztägig, ${shortDay(a)} – ${shortDay(b)}`;
+  if(a === b) return `${hm(s)} – ${hm(e)} Uhr`;
+  return `${shortDay(a)}, ${hm(s)} – ${shortDay(berlinKey(e))}, ${hm(e)} Uhr`;
+}
+function dayLabel(k){
+  const t = todayKey();
+  const rel = k === t ? "Heute" : k === addDays(t,1) ? "Morgen" : k === addDays(t,-1) ? "Gestern" : "";
+  return { rel, text: fmtDayLong.format(keyToUTC(k)) };
+}
+const deviceTZ = (() => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; }catch(e){ return ""; } })();
+function deviceIsBerlin(){
+  // gleiche Zeitzone, wenn die Uhrzeiten für jetzt und in einem halben Jahr übereinstimmen
+  if(deviceTZ === TZ) return true;
+  const t = [Date.now(), Date.now() + 182*DAY];
+  return t.every(x => { const d = new Date(x); return fmtHM.format(d) === `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; });
+}
+
+// Formular -> UTC. Uhrzeiten gelten in der Zeitzone des Geräts (der Date-Konstruktor
+// rechnet Sommer-/Winterzeit selbst um). Ganztägig: Mitternacht UTC, Ende exklusiv.
+const pad = n => String(n).padStart(2,"0");
+function localToISO(dateStr, timeStr){
+  const [y,m,d] = dateStr.split("-").map(Number), [hh,mm] = timeStr.split(":").map(Number);
+  return new Date(y, m-1, d, hh, mm, 0, 0).toISOString();
+}
+function dayToISO(dateStr, plusDays){
+  const [y,m,d] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(y, m-1, d + (plusDays||0))).toISOString();
+}
+const localDateStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const localTimeStr = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/* =========================================================================
+   Server-Zugriff: alles läuft über api() und icsUrl()/feedUrl()
+   ========================================================================= */
+class ApiError extends Error {
+  constructor(code, message, status){ super(message); this.code = code; this.status = status || 0; }
+}
+const STATUS = { bad_key:401, bad_token:401, forbidden:403, not_found:404, invalid:400, rate_limited:429 };
+
+async function api(action, payload, opts){
+  // opts.bare: weder key noch token mitschicken (Abmelde-Link aus der E-Mail)
+  const bare = opts && opts.bare;
+  const body = Object.assign(bare ? { action } : { action, key: getKey() }, payload || {});
+  const tok = getToken(); if(tok && !bare) body.token = tok;
+  if(DEMO) return demoApi(body);
+  let r;
+  try{
+    r = await fetch(API_URL, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify(body), cache:"no-store" });
+  }catch(e){
+    throw new ApiError("network", "Keine Verbindung zum Server. Prüf kurz das Netz und versuch es gleich noch einmal.");
+  }
+  let j = null;
+  try{ j = await r.json(); }catch(e){}
+  if(!r.ok || (j && j.error)){
+    const code = (j && j.error) || (r.status >= 500 ? "server" : "http_" + r.status);
+    const msg = (j && j.message && code !== "server" ? j.message : "") || (code === "server" || r.status >= 500
+      ? "Der Server hat gerade ein Problem. Bitte versuch es gleich noch einmal."
+      : `Das hat nicht geklappt (Fehler ${r.status}).`);
+    throw new ApiError(code, msg, r.status);
+  }
+  if(!j) throw new ApiError("server", "Der Server hat unerwartet geantwortet. Bitte versuch es noch einmal.", r.status);
+  return j;
+}
+
+function routeUrl(params){
+  const u = new URL(API_URL, location.href);
+  for(const [k,v] of Object.entries(params)) u.searchParams.set(k, v);
+  return u.href;
+}
+const blobUrls = new Map();
+function blobUrl(cacheKey, text){
+  if(blobUrls.has(cacheKey)) return blobUrls.get(cacheKey);
+  const url = URL.createObjectURL(new Blob([text], { type:"text/calendar;charset=utf-8" }));
+  blobUrls.set(cacheKey, url); return url;
+}
+// ICS eines Termins. Echt: GET-Route der Function; Demo: clientseitig erzeugt.
+function icsUrl(ev){
+  if(!DEMO) return routeUrl({ ics: ev.id, key: getKey() });
+  return blobUrl("ev:" + ev.id + ":" + (ev.updated_at || ev.created_at) + ":" + ev.title, buildIcs([ev]));
+}
+function feedUrl(){
+  if(!DEMO) return routeUrl({ feed: "1", key: getKey() });
+  return blobUrl("feed:" + JSON.stringify(S.events.map(e => [e.id, e.updated_at])), buildIcs(S.events, true));
+}
+const webcalUrl = () => feedUrl().replace(/^https?:/i, "webcal:");
+
+/* ---------- ICS (nur für den Demo-Modus; der Server macht das selbst) ---------- */
+function icsEscape(s){ return String(s || "").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r\n|\r|\n/g,"\\n"); }
+function icsFold(line){
+  const enc = new TextEncoder();
+  if(enc.encode(line).length <= 75) return line;
+  const out = []; let cur = "", n = 0;
+  for(const ch of line){
+    const l = enc.encode(ch).length;
+    if(n + l > 75){ out.push(cur); cur = " "; n = 1; }
+    cur += ch; n += l;
+  }
+  out.push(cur); return out.join("\r\n");
+}
+const icsStamp = d => new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
+const icsDate = d => new Date(d).toISOString().slice(0,10).replace(/-/g,"");
+function buildIcs(events, feed){
+  const L = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Gemeinsamer Kalender//Demo//DE","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  if(feed) L.push("X-WR-CALNAME:Gemeinsamer Kalender");
+  for(const ev of events){
+    L.push("BEGIN:VEVENT", `UID:${ev.id}@kalender`, `DTSTAMP:${icsStamp(Date.now())}`);
+    if(ev.all_day){ L.push(`DTSTART;VALUE=DATE:${icsDate(ev.starts_at)}`, `DTEND;VALUE=DATE:${icsDate(ev.ends_at)}`); }
+    else { L.push(`DTSTART:${icsStamp(ev.starts_at)}`, `DTEND:${icsStamp(ev.ends_at)}`); }
+    L.push(`SUMMARY:${icsEscape(ev.title)}`);
+    if(ev.description) L.push(`DESCRIPTION:${icsEscape(ev.description)}`);
+    if(ev.location) L.push(`LOCATION:${icsEscape(ev.location)}`);
+    const cn = String((ev.created_by && ev.created_by.name) || "Kalender").replace(/["\r\n]/g,"");
+    L.push(`ORGANIZER;CN="${cn}":mailto:noreply@kalender.invalid`, `SEQUENCE:${ev.sequence || 0}`, "END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  return L.map(icsFold).join("\r\n") + "\r\n";
+}
+
+/* ---------- Demo: bildet den API-Vertrag in localStorage nach ---------- */
+const Demo = {
+  load(){
+    const db = ls.json(K.demo);
+    if(db && db.v === 1 && Array.isArray(db.events)) return db;
+    const fresh = this.seed(); this.save(fresh); return fresh;
+  },
+  save(db){ ls.setJSON(K.demo, db); },
+  seed(){
+    const anna = { id:uuid(), name:"Anna", email:"anna@example.org", token:uuid(), notify_email:true, notify_push:true, created_at:new Date().toISOString() };
+    const jonas = { id:uuid(), name:"Jonas", email:"jonas@example.org", token:uuid(), notify_email:true, notify_push:true, created_at:new Date().toISOString() };
+    const mira = { id:uuid(), name:"Mira", email:"mira@example.org", token:uuid(), notify_email:true, notify_push:false, created_at:new Date().toISOString() };
+    const now = new Date();
+    const at = (days, hh, mm) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hh, mm || 0); return d.toISOString(); };
+    const dayIso = (days) => { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString(); };
+    const mk = (o, by) => Object.assign({ id:uuid(), description:"", location:"", all_day:false, created_by:by.id, sequence:0,
+      created_at:new Date(now.getTime() - 3*DAY).toISOString(), updated_at:new Date(now.getTime() - 3*DAY).toISOString() }, o);
+    const e1 = mk({ title:"Spieleabend", starts_at:at(2,19), ends_at:at(2,22,30), location:"Bei Anna, Lindenstraße 4",
+      description:"Bringt gern ein Spiel mit. Für Getränke ist gesorgt, Snacks sind willkommen." }, anna);
+    const e2 = mk({ title:"Flohmarkt am Kanal", all_day:true, starts_at:dayIso(6), ends_at:dayIso(7), location:"Kanalufer, Höhe Brücke",
+      description:"Wer mag, teilt sich einen Stand mit mir." }, jonas);
+    const e3 = mk({ title:"Gemeinsam frühstücken", starts_at:at(12,10), ends_at:at(12,12,30), location:"Café Rosa" }, mira);
+    const e4 = mk({ title:"Hüttenwochenende", all_day:true, starts_at:dayIso(19), ends_at:dayIso(22), location:"Berghütte im Allgäu",
+      description:"Anreise Freitag ab Mittag.\nZimmer werden vor Ort verteilt." }, anna);
+    const e5 = mk({ title:"Kinoabend", starts_at:at(-1,20), ends_at:at(-1,22), location:"Programmkino" }, jonas);
+    const signups = [[e1,jonas],[e1,mira],[e2,anna],[e4,jonas],[e4,mira],[e5,anna]].map(([e,m],i)=>({ event_id:e.id, member_id:m.id, created_at:new Date(now.getTime() - DAY + i*1000).toISOString() }));
+    return { v:1, members:[anna,jonas,mira], events:[e1,e2,e3,e4,e5], signups, subs:[], joins:[] };
+  }
+};
+function done0(db, r){ Demo.save(db); return clone(r); }
+function demoFail(code, message){ throw new ApiError(code, message, STATUS[code]); }
+function demoValidate(p){
+  const title = String(p.title == null ? "" : p.title).trim();
+  if(title.length < 1 || title.length > LIMITS.title) demoFail("invalid", "Der Titel muss 1 bis 120 Zeichen lang sein.");
+  if(String(p.description || "").length > LIMITS.description) demoFail("invalid", "Die Beschreibung darf höchstens 2000 Zeichen haben.");
+  if(String(p.location || "").length > LIMITS.location) demoFail("invalid", "Der Ort darf höchstens 200 Zeichen haben.");
+  const s = Date.parse(p.starts_at), e = Date.parse(p.ends_at);
+  if(isNaN(s) || isNaN(e)) demoFail("invalid", "Beginn und Ende müssen gültige Zeitpunkte sein.");
+  if(e <= s) demoFail("invalid", "Das Ende muss nach dem Beginn liegen.");
+  return { title, description:String(p.description || "").trim(), location:String(p.location || "").trim(),
+    starts_at:new Date(s).toISOString(), ends_at:new Date(e).toISOString(), all_day:!!p.all_day };
+}
+async function demoApi(body){
+  await sleep(160);
+  const db = Demo.load();
+  if(body.action === "unsubscribe"){
+    const m = body.unsub_token ? db.members.find(x => (x.unsub || x.token) === body.unsub_token) : null;
+    if(!m) demoFail("not_found", "Dieser Abmelde-Link ist ungültig.");
+    m.notify_email = false; return done0(db, { ok:true });
+  }
+  if(!body.key || body.key === "falsch") demoFail("bad_key", "Dieser Kalender-Link ist ungültig.");
+  const me = body.token ? db.members.find(m => m.token === body.token) : null;
+  if(body.token && !me) demoFail("bad_token", "Dieses Gerät ist nicht mehr verbunden.");
+  const needMe = () => { if(!me) demoFail("bad_token", "Bitte tritt zuerst dem Kalender bei."); };
+  const pubMember = m => ({ id:m.id, name:m.name, email:m.email, notify_email:m.notify_email, notify_push:m.notify_push });
+  const out = ev => {
+    const by = db.members.find(m => m.id === ev.created_by) || { id:ev.created_by, name:"Unbekannt" };
+    const att = db.signups.filter(s => s.event_id === ev.id).sort((a,b) => a.created_at < b.created_at ? -1 : 1)
+      .map(s => db.members.find(m => m.id === s.member_id)).filter(Boolean).map(m => ({ id:m.id, name:m.name }));
+    return { id:ev.id, title:ev.title, description:ev.description, location:ev.location, starts_at:ev.starts_at, ends_at:ev.ends_at,
+      all_day:ev.all_day, created_by:{ id:by.id, name:by.name }, attendees:att, mine:!!me && ev.created_by === me.id,
+      attending:!!me && att.some(a => a.id === me.id), created_at:ev.created_at, updated_at:ev.updated_at, sequence:ev.sequence };
+  };
+  const findEv = id => { const ev = db.events.find(e => e.id === id); if(!ev) demoFail("not_found", "Diesen Termin gibt es nicht mehr."); return ev; };
+  const done = r => { Demo.save(db); return clone(r); };
+
+  switch(body.action){
+    case "join": {
+      const name = String(body.name || "").trim(), email = String(body.email || "").trim().toLowerCase();
+      if(name.length < 1 || name.length > LIMITS.name) demoFail("invalid", "Der Name muss 1 bis 60 Zeichen lang sein.");
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) demoFail("invalid", "Bitte gib eine gültige E-Mail-Adresse an.");
+      const hour = Date.now() - 3600e3;
+      db.joins = (db.joins || []).filter(j => j.at > hour);
+      if(db.joins.filter(j => j.email === email).length >= 5) demoFail("rate_limited", "Zu viele Versuche mit dieser Adresse. Bitte warte eine Stunde.");
+      db.joins.push({ email, at:Date.now() });
+      const known = db.members.find(m => m.email === email);
+      if(known) return done({ status:"mail_sent" });
+      const m = { id:uuid(), name, email, token:uuid(), notify_email:true, notify_push:true, created_at:new Date().toISOString() };
+      db.members.push(m);
+      return done({ status:"joined", token:m.token, member:pubMember(m) });
+    }
+    case "me": needMe(); return done({ member:pubMember(me) });
+    case "me_update": {
+      needMe();
+      if(body.name !== undefined){
+        const n = String(body.name).trim();
+        if(n.length < 1 || n.length > LIMITS.name) demoFail("invalid", "Der Name muss 1 bis 60 Zeichen lang sein.");
+        me.name = n;
+      }
+      if(body.notify_email !== undefined) me.notify_email = !!body.notify_email;
+      if(body.notify_push !== undefined) me.notify_push = !!body.notify_push;
+      return done({ member:pubMember(me) });
+    }
+    case "list": {
+      const t = new Date(); const from = body.from ? Date.parse(body.from) : new Date(t.getFullYear(), t.getMonth(), t.getDate() - 1).getTime();
+      const evs = db.events.filter(e => Date.parse(e.ends_at) > from).sort((a,b) => a.starts_at < b.starts_at ? -1 : 1).map(out);
+      return done({ events:evs, vapid_public_key:null });
+    }
+    case "event_create": {
+      needMe();
+      const v = demoValidate(body);
+      const recent = db.events.filter(e => e.created_by === me.id && Date.parse(e.created_at) > Date.now() - 3600e3);
+      if(recent.length >= 10) demoFail("rate_limited", "Du hast in der letzten Stunde schon 10 Termine eingetragen. Bitte warte ein wenig.");
+      const now = new Date().toISOString();
+      const ev = Object.assign({ id:uuid(), created_by:me.id, sequence:0, created_at:now, updated_at:now }, v);
+      db.events.push(ev);
+      return done({ event:out(ev) });
+    }
+    case "event_update": {
+      needMe(); const ev = findEv(body.id);
+      if(ev.created_by !== me.id) demoFail("forbidden", "Nur wer den Termin eingetragen hat, kann ihn ändern.");
+      Object.assign(ev, demoValidate(body), { sequence:(ev.sequence||0) + 1, updated_at:new Date().toISOString() });
+      return done({ event:out(ev) });
+    }
+    case "event_delete": {
+      needMe(); const ev = findEv(body.id);
+      if(ev.created_by !== me.id) demoFail("forbidden", "Nur wer den Termin eingetragen hat, kann ihn löschen.");
+      db.events = db.events.filter(e => e.id !== ev.id); db.signups = db.signups.filter(s => s.event_id !== ev.id);
+      return done({ ok:true });
+    }
+    case "signup": case "signout": {
+      needMe(); const ev = findEv(body.event_id);
+      db.signups = db.signups.filter(s => !(s.event_id === ev.id && s.member_id === me.id));
+      if(body.action === "signup") db.signups.push({ event_id:ev.id, member_id:me.id, created_at:new Date().toISOString() });
+      return done({ event:out(ev) });
+    }
+    case "push_subscribe": {
+      needMe(); const sub = body.subscription || {};
+      if(!sub.endpoint) demoFail("invalid", "Push-Abo unvollständig.");
+      db.subs = db.subs.filter(s => s.endpoint !== sub.endpoint).concat([{ endpoint:sub.endpoint, member_id:me.id }]);
+      return done({ ok:true });
+    }
+    case "push_unsubscribe": needMe(); db.subs = db.subs.filter(s => s.endpoint !== body.endpoint); return done({ ok:true });
+    default: demoFail("invalid", "Unbekannte Aktion.");
+  }
+}
+
+/* =========================================================================
+   Zustand
+   ========================================================================= */
+const S = {
+  events: [], vapid: null, member: ls.json(K.member), loadedAt: 0, loading: false, loadFailed: false,
+  filterDay: null, monthCursor: todayKey().slice(0,7), expanded: new Set(), busy: new Set(), pushOn: false
+};
+function setMember(m){ S.member = m || null; if(m) ls.setJSON(K.member, m); else ls.del(K.member); }
+function setToken(t){ if(t) ls.set(K.token, t); else ls.del(K.token); }
+function dropToken(tellUser){
+  setToken(""); setMember(null);
+  S.events.forEach(e => { e.mine = false; e.attending = false; });
+  render();
+  if(tellUser) toast("Dieses Gerät ist nicht mehr mit dem Kalender verbunden. Tritt einfach noch einmal bei.", true);
+}
+
+/* =========================================================================
+   Adresszeile: ?k= und ?t= übernehmen und wieder entfernen
+   ========================================================================= */
+let linkToken = false, unsubValue = null;
+(function readUrl(){
+  let params;
+  try{ params = new URLSearchParams(location.search); }catch(e){ return; }
+  if(params.has("abmelden")) unsubValue = (params.get("abmelden") || "").trim();
+  const k = (params.get("k") || "").trim(), t = (params.get("t") || "").trim();
+  if(k){ if(k !== getKey()) ls.del(K.cache); ls.set(K.key, k); }
+  if(t){ setToken(t); setMember(null); linkToken = true; }
+  if(params.has("k") || params.has("t")){
+    params.delete("k"); params.delete("t");
+    const q = params.toString();
+    try{ history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash); }catch(e){}
+  }
+})();
+
+/* =========================================================================
+   Kleinkram: Status, Toast, Dialoge
+   ========================================================================= */
+function setSync(cls, txt){ $("sync").className = "pill glass " + cls; $("syncTxt").textContent = txt; }
+function standText(){
+  if(!S.loadedAt) return "";
+  const m = Math.round((Date.now() - S.loadedAt) / 60000);
+  if(m < 2) return "Aktuell";
+  return "Stand " + new Date(S.loadedAt).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+}
+let toastTimer = 0;
+function toast(msg, isError){
+  const t = $("toast");
+  t.textContent = msg; t.setAttribute("role", isError ? "alert" : "status");
+  t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), isError ? 6500 : 3500);
+}
+
+const modalStack = [];
+function openModal(id, focusEl){
+  const bg = $(id);
+  if(modalStack.some(m => m.id === id)) return;
+  bg.classList.add("show"); bg.setAttribute("aria-hidden","false");
+  modalStack.push({ id, ret: document.activeElement });
+  document.body.classList.add("modal-open");
+  setTimeout(() => {
+    const el = focusEl || bg.querySelector("[data-close], button, input, textarea");
+    if(el) try{ el.focus({ preventScroll:true }); }catch(e){ el.focus(); }
+  }, 40);
+}
+function closeModal(id){
+  const i = modalStack.findIndex(m => m.id === id);
+  if(i < 0) return;
+  const [m] = modalStack.splice(i, 1);
+  const bg = $(id); bg.classList.remove("show"); bg.setAttribute("aria-hidden","true");
+  if(!modalStack.length) document.body.classList.remove("modal-open");
+  if(id === "confirmSheet" && confirmResolve){ const r = confirmResolve; confirmResolve = null; r(false); }
+  if(m.ret && document.contains(m.ret)) try{ m.ret.focus({ preventScroll:true }); }catch(e){}
+}
+document.addEventListener("keydown", e => {
+  const top = modalStack[modalStack.length - 1];
+  if(!top) return;
+  if(e.key === "Escape"){ e.preventDefault(); closeModal(top.id); return; }
+  if(e.key === "Tab"){ // Fokus im obersten Dialog halten
+    const f = [...$(top.id).querySelectorAll("button, input, textarea, select, a[href], [tabindex]:not([tabindex='-1'])")]
+      .filter(el => !el.disabled && el.offsetParent !== null);
+    if(!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+document.querySelectorAll(".sheet-bg").forEach(bg => {
+  bg.addEventListener("click", e => {
+    if(e.target.closest("[data-close]")){ closeModal(bg.id); return; }
+    // Formular mit Eingaben schließt nicht durch einen Tipp daneben
+    if(e.target === bg && !bg.hasAttribute("data-sticky")) closeModal(bg.id);
+  });
+});
+
+let confirmResolve = null;
+function confirmDialog(title, text, yes){
+  $("cfHead").textContent = title; $("cfText").textContent = text; $("cfYes").textContent = yes;
+  return new Promise(res => { confirmResolve = res; openModal("confirmSheet", $("cfNo")); });
+}
+$("cfYes").addEventListener("click", () => { const r = confirmResolve; confirmResolve = null; closeModal("confirmSheet"); if(r) r(true); });
+$("cfNo").addEventListener("click", () => closeModal("confirmSheet"));
+
+async function copyText(text){
+  try{ await navigator.clipboard.writeText(text); return true; }
+  catch(e){
+    const ta = h("textarea", { readonly:true, style:"position:fixed;top:0;left:0;opacity:0" }); ta.value = text;
+    document.body.append(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+
+/* =========================================================================
+   Fehlerbehandlung
+   ========================================================================= */
+function handleError(e, opts){
+  opts = opts || {};
+  if(!(e instanceof ApiError)){ console.error(e); toast("Da ist etwas schiefgegangen. Bitte versuch es noch einmal.", true); return; }
+  if(e.code === "bad_key"){ showGate("badkey"); return; }
+  if(e.code === "bad_token"){ dropToken(false); toast(e.message || "Bitte tritt dem Kalender (wieder) bei.", true); openJoin(opts.retry); return; }
+  if(e.code === "not_found"){ toast(e.message || "Diesen Termin gibt es nicht mehr.", true); refresh(); return; }
+  toast(e.message, true);
+}
+
+/* =========================================================================
+   Laden
+   ========================================================================= */
+async function refresh(manual){
+  if(!getKey() || S.loading) return;
+  S.loading = true; setSync("busy", "Lädt");
+  try{
+    let res;
+    try{ res = await api("list", {}); }
+    catch(e){
+      if(e.code !== "bad_token") throw e;
+      dropToken(true);                 // Token verworfen, Liste trotzdem lesen
+      res = await api("list", {});
+    }
+    S.events = Array.isArray(res.events) ? res.events : [];
+    S.vapid = res.vapid_public_key || null;
+    S.loadedAt = Date.now(); S.loadFailed = false;
+    ls.setJSON(K.cache, { key:getKey(), at:S.loadedAt, events:S.events, vapid:S.vapid });
+    setSync("ok", standText());
+  }catch(e){
+    if(e instanceof ApiError && e.code === "bad_key"){ S.loading = false; showGate("badkey"); return; }
+    S.loadFailed = true;
+    setSync("err", S.loadedAt ? "Offline – letzter Stand" : "Nicht geladen");
+    if(manual || !S.loadedAt) toast(e.message || "Die Termine konnten nicht geladen werden.", true);
+  }finally{
+    S.loading = false;
+  }
+  render();
+}
+async function refreshMe(fromLink){
+  if(!getToken()) return;
+  try{
+    const { member } = await api("me", {});
+    setMember(member); render();
+    if(fromLink) toast(`Dieses Gerät ist jetzt verbunden. Hallo, ${member.name}!`);
+  }catch(e){
+    if(e.code === "bad_token"){
+      dropToken(false);
+      toast(fromLink ? "Der Link ist nicht mehr gültig. Tritt einfach noch einmal bei." : "Dieses Gerät ist nicht mehr verbunden. Tritt einfach noch einmal bei.", true);
+      openJoin();
+    } else if(e.code === "bad_key") showGate("badkey");
+    // Netzfehler: still, der gemerkte Name bleibt stehen
+  }
+}
+
+/* =========================================================================
+   Darstellung
+   ========================================================================= */
+function render(){
+  if(!$("app").hidden){ renderHeader(); renderMonth(); renderList(); renderSub(); }
+}
+function renderHeader(){
+  $("kicker").textContent = new Date().toLocaleDateString("de-DE",{ timeZone:TZ, weekday:"long", day:"numeric", month:"long" });
+  $("hello").textContent = S.member ? `Hallo, ${S.member.name}` : "Gemeinsamer Kalender";
+  $("joinCard").hidden = !!getToken();
+  const tzh = $("tzHint");
+  tzh.hidden = deviceIsBerlin();
+  tzh.textContent = "Alle Zeiten in deutscher Zeit (Europe/Berlin).";
+}
+
+function renderMonth(){
+  const [cy, cm] = S.monthCursor.split("-").map(Number);
+  const first = new Date(Date.UTC(cy, cm-1, 1));
+  $("mTitle").textContent = fmtMonth.format(first);
+  const tk = todayKey();
+  $("mPrev").disabled = S.monthCursor <= tk.slice(0,7);
+  const counts = {};
+  for(const ev of S.events){
+    let k = evFirstKey(ev); const last = evLastKey(ev);
+    for(let i = 0; i < 62 && k <= last; i++, k = addDays(k,1)) counts[k] = (counts[k] || 0) + 1;
+  }
+  const grid = $("mGrid"); grid.replaceChildren();
+  ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(w => grid.append(h("div", { class:"wd", "aria-hidden":"true" }, w)));
+  const lead = (first.getUTCDay() + 6) % 7;
+  for(let i = 0; i < lead; i++) grid.append(h("span", { class:"day out", "aria-hidden":"true" }));
+  const daysIn = new Date(Date.UTC(cy, cm, 0)).getUTCDate();
+  for(let d = 1; d <= daysIn; d++){
+    const k = `${cy}-${pad(cm)}-${pad(d)}`, n = counts[k] || 0;
+    const cls = ["day"]; if(k < tk) cls.push("past"); if(k === tk) cls.push("today"); if(k === S.filterDay) cls.push("sel");
+    const label = fmtDayLong.format(keyToUTC(k)) + (n ? `, ${n} ${n === 1 ? "Termin" : "Termine"}` : ", keine Termine");
+    const btn = h("button", { class:cls.join(" "), type:"button", "aria-label":label, "aria-pressed": k === S.filterDay ? "true" : "false",
+      onclick: () => selectDay(k) }, String(d));
+    if(n){ const dots = h("span", { class:"dots", "aria-hidden":"true" }); for(let j = 0; j < Math.min(n,3); j++) dots.append(h("i")); btn.append(dots); }
+    grid.append(btn);
+  }
+}
+function shiftMonth(n){
+  const [y,m] = S.monthCursor.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m-1+n, 1));
+  S.monthCursor = `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}`;
+  renderMonth();
+}
+function selectDay(k){
+  S.filterDay = S.filterDay === k ? null : k;
+  renderMonth(); renderList();
+  if(S.filterDay && window.innerWidth < 900) $("filterBar").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+
+function renderList(){
+  const list = $("list"); list.replaceChildren();
+  const now = Date.now(), tk = todayKey();
+  const all = S.events.slice().sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+
+  const fb = $("filterBar");
+  if(S.filterDay){
+    fb.hidden = false;
+    const dl = dayLabel(S.filterDay);
+    $("filterTxt").textContent = (dl.rel ? dl.rel + ", " : "") + dl.text;
+    const evs = all.filter(ev => evCovers(ev, S.filterDay));
+    if(!evs.length){
+      list.append(h("section", { class:"glass empty" },
+        h("p", null, "An diesem Tag steht noch nichts an."),
+        S.filterDay >= tk ? h("button", { class:"btn primary", type:"button", onclick: () => openEventForm(null, S.filterDay) }, icon("plus"), "Termin an diesem Tag eintragen") : null));
+    } else {
+      list.append(h("div", { class:"events" }, evs.map(ev => evCard(ev, Date.parse(ev.ends_at) <= now))));
+    }
+    return;
+  }
+  fb.hidden = true;
+
+  if(!S.loadedAt && S.loading && !all.length){
+    list.append(h("div", { class:"events" }, h("div", { class:"glass skeleton" }), h("div", { class:"glass skeleton" })));
+    return;
+  }
+  const upcoming = all.filter(ev => Date.parse(ev.ends_at) > now);
+  const past = all.filter(ev => Date.parse(ev.ends_at) <= now).reverse();
+
+  if(!upcoming.length){
+    list.append(h("section", { class:"glass empty" },
+      h("p", null, S.loadFailed && !S.loadedAt ? "Die Termine konnten gerade nicht geladen werden." : "Gerade steht nichts an. Trag den ersten Termin ein – die anderen bekommen Bescheid."),
+      S.loadFailed && !S.loadedAt
+        ? h("button", { class:"btn", type:"button", onclick: () => refresh(true) }, icon("refresh"), "Noch einmal laden")
+        : h("button", { class:"btn primary", type:"button", onclick: () => openEventForm(null) }, icon("plus"), "Termin eintragen")));
+  }
+
+  let curMonth = "", curDay = "", box = null;
+  for(const ev of upcoming){
+    const k = evFirstKey(ev) < tk ? tk : evFirstKey(ev);   // laufende Termine erscheinen unter „Heute“
+    if(k.slice(0,7) !== curMonth){
+      curMonth = k.slice(0,7);
+      list.append(h("h2", { class:"month-title" }, fmtMonth.format(keyToUTC(k))));
+      curDay = "";
+    }
+    if(k !== curDay){
+      curDay = k;
+      const dl = dayLabel(k);
+      list.append(h("h3", { class:"day-title" }, dl.rel ? h("em", null, dl.rel) : null, dl.text));
+      box = h("div", { class:"events" }); list.append(box);
+    }
+    box.append(evCard(ev, false));
+  }
+
+  if(past.length){
+    const d = h("details", { class:"past-box" },
+      h("summary", null, `Kürzlich vorbei (${past.length})`),
+      h("div", { class:"events" }, past.map(ev => evCard(ev, true))));
+    list.append(d);
+  }
+}
+
+function evCard(ev, isPast){
+  const meId = S.member && S.member.id;
+  const card = h("article", { class:"glass ev" + (isPast ? " past" : ""), "data-id":ev.id, "aria-labelledby":"t-" + ev.id });
+  card.append(h("div", { class:"ev-time" }, timeText(ev)));
+  card.append(h("h4", { class:"ev-title", id:"t-" + ev.id }, ev.title));
+
+  const meta = h("div", { class:"ev-meta" });
+  if(ev.location) meta.append(h("div", null, icon("pin"), h("span", null, ev.location)));
+  const byName = ev.mine ? "dir" : ((ev.created_by && ev.created_by.name) || "Unbekannt");
+  meta.append(h("div", null, icon("person"), h("span", null, "eingetragen von " + byName)));
+  card.append(meta);
+
+  if(ev.description){
+    const long = ev.description.length > 240 || ev.description.split("\n").length > 4;
+    const open = S.expanded.has(ev.id);
+    const p = h("p", { class:"ev-desc" + (long && !open ? " clamp" : "") }, ev.description);
+    card.append(p);
+    if(long) card.append(h("button", { class:"link", type:"button", style:"margin-top:4px;font-size:14px",
+      onclick: () => { open ? S.expanded.delete(ev.id) : S.expanded.add(ev.id); renderList(); } }, open ? "Weniger" : "Weiterlesen"));
+  }
+
+  const att = Array.isArray(ev.attendees) ? ev.attendees : [];
+  const attBox = h("div", { class:"ev-att" });
+  if(!att.length) attBox.append(isPast ? "Niemand angemeldet." : "Noch niemand angemeldet.");
+  else {
+    attBox.append(h("strong", null, att.length === 1 ? "1 dabei" : `${att.length} dabei`), ": ");
+    att.forEach((a, i) => {
+      if(i) attBox.append(", ");
+      attBox.append(a.id === meId ? h("span", { class:"me" }, "du") : (a.name || "?"));
+    });
+  }
+  card.append(attBox);
+
+  const act = h("div", { class:"ev-actions" });
+  if(!isPast){
+    const busy = S.busy.has(ev.id);
+    act.append(ev.attending
+      ? h("button", { class:"btn", type:"button", disabled:busy, "aria-pressed":"true", onclick: () => toggleSignup(ev.id) }, icon("check"), "Dabei · abmelden")
+      : h("button", { class:"btn primary", type:"button", disabled:busy, "aria-pressed":"false", onclick: () => toggleSignup(ev.id) }, "Ich bin dabei"));
+  }
+  const a = h("a", { class:"btn", href:icsUrl(ev), rel:"noopener" }, icon("calplus"), "In meinen Kalender");
+  if(DEMO) a.setAttribute("download", "termin.ics");
+  act.append(a);
+  if(ev.mine) act.append(h("button", { class:"btn quiet", type:"button", onclick: () => openEventForm(ev) }, icon("edit"), "Bearbeiten"));
+  card.append(act);
+  return card;
+}
+
+function renderSub(){
+  const acts = $("subActions"); acts.replaceChildren();
+  if(DEMO){
+    $("subText").textContent = "Im Demo-Modus gibt es noch kein Abo. Du kannst aber alle Termine als Datei in deinen Kalender laden.";
+    acts.append(h("a", { class:"btn", href:feedUrl(), download:"kalender.ics" }, icon("sub"), "Alle Termine laden"));
+    $("subNote").textContent = "";
+    return;
+  }
+  $("subText").textContent = "Abonniere den Kalender, dann tauchen neue und geänderte Termine von selbst in deiner Kalender-App auf.";
+  acts.append(h("a", { class:"btn primary", href:webcalUrl() }, icon("sub"), "Kalender abonnieren"));
+  acts.append(h("button", { class:"btn", type:"button", onclick: async () => {
+    const ok = await copyText(feedUrl());
+    toast(ok ? "Abo-Adresse kopiert." : "Kopieren ging nicht – halte den Abonnieren-Knopf gedrückt und kopiere den Link.", !ok);
+  } }, icon("copy"), "Adresse kopieren"));
+  $("subNote").textContent = "Die kopierte Adresse passt auch für Google Kalender („Per URL hinzufügen“).";
+}
+
+/* =========================================================================
+   Anmelden / Abmelden (optimistisch)
+   ========================================================================= */
+async function toggleSignup(id){
+  if(!getToken()){ openJoin(() => toggleSignup(id)); return; }
+  const ev = S.events.find(e => e.id === id);
+  if(!ev || S.busy.has(id)) return;
+  const before = clone(ev), going = !ev.attending, me = S.member || { id:"__me", name:"du" };
+  ev.attending = going;
+  ev.attendees = (ev.attendees || []).filter(a => a.id !== me.id);
+  if(going) ev.attendees.push({ id:me.id, name:me.name });
+  S.busy.add(id); render();
+  try{
+    const { event } = await api(going ? "signup" : "signout", { event_id:id });
+    replaceEvent(event);
+    toast(going ? `Schön! Du bist bei „${event.title}“ dabei.` : `Du bist bei „${event.title}“ abgemeldet.`);
+  }catch(e){
+    replaceEvent(before);
+    handleError(e, { retry: () => toggleSignup(id) });
+  }finally{
+    S.busy.delete(id); render();
+  }
+}
+function replaceEvent(ev){
+  const i = S.events.findIndex(e => e.id === ev.id);
+  if(i >= 0) S.events[i] = ev; else S.events.push(ev);
+  S.events.sort((a,b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+}
+
+/* =========================================================================
+   Beitreten
+   ========================================================================= */
+let afterJoin = null;
+function openJoin(cb){
+  afterJoin = typeof cb === "function" ? cb : null;
+  $("joinForm").hidden = false; $("joinSent").hidden = true; $("jErr").hidden = true;
+  if(S.member && !$("jName").value) $("jName").value = S.member.name || "";
+  openModal("joinSheet", $("jName"));
+}
+$("joinBtn").addEventListener("click", () => openJoin());
+$("jAgain").addEventListener("click", () => { $("joinForm").hidden = false; $("joinSent").hidden = true; $("jEmail").focus(); });
+$("jForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("jName").value.trim(), email = $("jEmail").value.trim();
+  const err = (msg, el) => { $("jErr").textContent = msg; $("jErr").hidden = false; if(el){ el.setAttribute("aria-invalid","true"); el.focus(); } };
+  $("jName").removeAttribute("aria-invalid"); $("jEmail").removeAttribute("aria-invalid"); $("jErr").hidden = true;
+  if(!name) return err("Bitte gib deinen Namen an.", $("jName"));
+  if(name.length > LIMITS.name) return err("Der Name darf höchstens 60 Zeichen haben.", $("jName"));
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("Bitte gib eine gültige E-Mail-Adresse an.", $("jEmail"));
+  const btn = $("jSubmit"); btn.disabled = true; btn.textContent = "Einen Moment …";
+  try{
+    const res = await api("join", { name, email });
+    if(res.status === "joined" && res.token){
+      setToken(res.token); setMember(res.member || null);
+      closeModal("joinSheet");
+      toast(`Willkommen, ${(res.member && res.member.name) || name}!`);
+      const cb = afterJoin; afterJoin = null;
+      await refresh();
+      if(cb) cb();
+    } else if(res.status === "mail_sent"){
+      $("joinSentText").textContent = `Unter ${email} ist schon jemand dabei – vermutlich du. Wir haben dir eine E-Mail mit einem Link geschickt. Öffne ihn auf diesem Gerät, dann ist es verbunden.`;
+      $("joinSentDemo").hidden = !DEMO;
+      $("joinForm").hidden = true; $("joinSent").hidden = false;
+      $("joinSentHead").focus();
+    } else {
+      err("Der Server hat unerwartet geantwortet. Bitte versuch es noch einmal.");
+    }
+  }catch(ex){
+    if(ex.code === "bad_key"){ closeModal("joinSheet"); showGate("badkey"); }
+    else if(ex.code === "bad_token"){ setToken(""); err("Bitte noch einmal auf „Beitreten“ tippen."); }
+    else err(ex.message || "Das hat nicht geklappt.");
+  }finally{
+    btn.disabled = false; btn.textContent = "Beitreten";
+  }
+});
+
+/* =========================================================================
+   Termin-Formular
+   ========================================================================= */
+let editingId = null;
+const F = { title:$("fTitle"), allDay:$("fAllDay"), sd:$("fStartDate"), st:$("fStartTime"), ed:$("fEndDate"), et:$("fEndTime"), loc:$("fLocation"), desc:$("fDesc") };
+function formValues(){
+  return { title:F.title.value, all_day:F.allDay.checked, sd:F.sd.value, st:F.st.value, ed:F.ed.value, et:F.et.value, location:F.loc.value, description:F.desc.value };
+}
+function fillForm(v){
+  F.title.value = v.title || ""; F.allDay.checked = !!v.all_day;
+  F.sd.value = v.sd || ""; F.st.value = v.st || ""; F.ed.value = v.ed || ""; F.et.value = v.et || "";
+  F.loc.value = v.location || ""; F.desc.value = v.description || "";
+  rememberStart();
+  syncAllDay(); updateCounters();
+}
+function defaults(day){
+  const d = day || localDateStr(new Date());
+  return { title:"", all_day:false, sd:d, st:"19:00", ed:d, et:"21:00", location:"", description:"" };
+}
+function fromEvent(ev){
+  const s = new Date(ev.starts_at), e = new Date(ev.ends_at);
+  if(ev.all_day){
+    return { title:ev.title, all_day:true, sd:utcKey(s), ed:utcKey(new Date(e.getTime() - DAY)), st:"19:00", et:"21:00", location:ev.location, description:ev.description };
+  }
+  return { title:ev.title, all_day:false, sd:localDateStr(s), st:localTimeStr(s), ed:localDateStr(e), et:localTimeStr(e), location:ev.location, description:ev.description };
+}
+function syncAllDay(){
+  const ad = F.allDay.checked;
+  document.querySelectorAll("#evForm .tm").forEach(el => el.hidden = ad);
+  document.querySelectorAll("#evForm .two").forEach(el => el.style.gridTemplateColumns = ad ? "minmax(0,1fr)" : "");
+  $("endLegend").textContent = ad ? "Letzter Tag" : "Ende";
+  const note = $("tzNote");
+  note.hidden = ad || deviceIsBerlin();
+  note.textContent = `Uhrzeiten gelten in der Zeitzone dieses Geräts (${deviceTZ || "lokal"}); angezeigt wird in deutscher Zeit.`;
+}
+function updateCounters(){
+  const c = (el, max, out) => { const n = el.value.length; out.textContent = n > max * 0.8 ? `${n}/${max}` : ""; };
+  c(F.title, LIMITS.title, $("cTitle")); c(F.loc, LIMITS.location, $("cLoc")); c(F.desc, LIMITS.description, $("cDesc"));
+}
+function saveDraft(){ if(!editingId) ls.setJSON(K.draft, formValues()); }
+function isEmptyDraft(v){ return !v || (!v.title.trim() && !v.location.trim() && !v.description.trim()); }
+
+function openEventForm(ev, day){
+  if(!getToken()){ openJoin(() => openEventForm(ev, day)); return; }
+  editingId = ev ? ev.id : null;
+  $("evHead").textContent = ev ? "Termin bearbeiten" : "Neuer Termin";
+  $("evSubmit").textContent = ev ? "Speichern" : "Eintragen";
+  $("evErr").hidden = true; Object.values(F).forEach(el => el.removeAttribute("aria-invalid"));
+  $("evDelete").hidden = !ev;
+  let restored = false;
+  if(ev) fillForm(fromEvent(ev));
+  else {
+    const draft = ls.json(K.draft);
+    if(draft && !isEmptyDraft(draft)){
+      if(day){ const dur = (keyToUTC(draft.ed || draft.sd) - keyToUTC(draft.sd)) / DAY; draft.sd = day; draft.ed = addDays(day, Math.max(0, dur || 0)); }
+      fillForm(draft); restored = true;
+    } else fillForm(defaults(day));
+  }
+  $("draftNote").hidden = !restored;
+  openModal("evSheet", F.title);
+}
+$("draftDiscard").addEventListener("click", () => { ls.del(K.draft); fillForm(defaults()); $("draftNote").hidden = true; F.title.focus(); });
+
+F.allDay.addEventListener("change", () => { syncAllDay(); saveDraft(); });
+// Wird der Beginn verschoben, wandert das Ende mit (gleiche Dauer) – man stellt es nicht zweimal ein.
+// Rechnung in "Wanduhr-Minuten" (UTC-Arithmetik), damit eine Zeitumstellung nichts verschiebt.
+const wallMin = (d, t) => d ? Date.UTC(...d.split("-").map((x,i) => i === 1 ? x - 1 : +x)) / 60000 + (t ? t.split(":")[0]*60 + +t.split(":")[1] : 0) : NaN;
+function rememberStart(){ F.sd.dataset.prev = F.sd.value; F.st.dataset.prev = F.st.value; }
+function shiftEnd(){
+  const oldS = wallMin(F.sd.dataset.prev, F.st.dataset.prev), newS = wallMin(F.sd.value, F.st.value);
+  const oldE = wallMin(F.ed.value, F.et.value);
+  if(isNaN(newS)) return rememberStart();
+  let dur = (!isNaN(oldS) && !isNaN(oldE) && oldE > oldS) ? oldE - oldS : 120;
+  if(F.allDay.checked && F.ed.value && F.sd.dataset.prev && F.ed.value >= F.sd.dataset.prev){
+    dur = wallMin(F.ed.value) - wallMin(F.sd.dataset.prev);
+  }
+  const e = new Date((newS + dur) * 60000);
+  F.ed.value = e.toISOString().slice(0,10);
+  if(!F.allDay.checked) F.et.value = e.toISOString().slice(11,16);
+  rememberStart();
+}
+F.sd.addEventListener("change", () => { shiftEnd(); saveDraft(); });
+F.st.addEventListener("change", () => { shiftEnd(); saveDraft(); });
+$("evForm").addEventListener("input", () => { updateCounters(); saveDraft(); });
+
+function validateForm(v){
+  const title = v.title.trim();
+  if(!title) return { el:F.title, msg:"Bitte gib einen Titel ein." };
+  if(title.length > LIMITS.title) return { el:F.title, msg:"Der Titel darf höchstens 120 Zeichen haben." };
+  if(!v.sd) return { el:F.sd, msg:"Bitte wähle ein Datum." };
+  if(!v.ed) return { el:F.ed, msg:v.all_day ? "Bitte wähle den letzten Tag." : "Bitte wähle das Datum für das Ende." };
+  let starts_at, ends_at;
+  if(v.all_day){
+    if(v.ed < v.sd) return { el:F.ed, msg:"Der letzte Tag darf nicht vor dem ersten liegen." };
+    starts_at = dayToISO(v.sd, 0); ends_at = dayToISO(v.ed, 1);
+  } else {
+    if(!v.st) return { el:F.st, msg:"Bitte gib eine Uhrzeit für den Beginn an – oder wähle „Ganztägig“." };
+    if(!v.et) return { el:F.et, msg:"Bitte gib eine Uhrzeit für das Ende an." };
+    starts_at = localToISO(v.sd, v.st); ends_at = localToISO(v.ed, v.et);
+    if(Date.parse(ends_at) <= Date.parse(starts_at)) return { el:F.et, msg:"Das Ende muss nach dem Beginn liegen." };
+  }
+  if(v.location.trim().length > LIMITS.location) return { el:F.loc, msg:"Der Ort darf höchstens 200 Zeichen haben." };
+  if(v.description.trim().length > LIMITS.description) return { el:F.desc, msg:"Die Beschreibung darf höchstens 2000 Zeichen haben." };
+  return { payload:{ title, starts_at, ends_at, all_day:v.all_day, location:v.location.trim(), description:v.description.trim() } };
+}
+
+$("evForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const v = formValues(), r = validateForm(v), errBox = $("evErr");
+  Object.values(F).forEach(el => el.removeAttribute("aria-invalid"));
+  if(r.msg){ errBox.textContent = r.msg; errBox.hidden = false; r.el.setAttribute("aria-invalid","true"); r.el.focus(); return; }
+  errBox.hidden = true;
+  const btn = $("evSubmit"), label = btn.textContent; btn.disabled = true; btn.textContent = "Speichert …";
+  const wasEdit = !!editingId;
+  try{
+    const { event } = wasEdit ? await api("event_update", Object.assign({ id:editingId }, r.payload)) : await api("event_create", r.payload);
+    replaceEvent(event);
+    if(!wasEdit) ls.del(K.draft);
+    closeModal("evSheet");
+    S.filterDay = null; S.monthCursor = evFirstKey(event) < todayKey() ? todayKey().slice(0,7) : evFirstKey(event).slice(0,7);
+    render();
+    toast(wasEdit ? "Gespeichert. Wer angemeldet ist, bekommt Bescheid." : "Eingetragen. Die anderen bekommen Bescheid.");
+    flashCard(event.id);
+  }catch(ex){
+    if(ex.code === "bad_key"){ closeModal("evSheet"); showGate("badkey"); return; }
+    if(ex.code === "bad_token"){
+      dropToken(false);
+      errBox.textContent = "Dieses Gerät ist nicht mehr verbunden. Tritt kurz neu bei – deine Eingaben bleiben hier stehen.";
+      errBox.hidden = false; openJoin();
+    } else {
+      errBox.textContent = ex.message || "Das hat nicht geklappt."; errBox.hidden = false;
+      if(ex.code === "not_found"){ refresh(); }
+    }
+  }finally{
+    btn.disabled = false; btn.textContent = label;
+  }
+});
+function flashCard(id){
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`.ev[data-id="${CSS.escape(id)}"]`);
+    if(!el) return;
+    el.scrollIntoView({ behavior:"smooth", block:"center" });
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  });
+}
+
+$("evDelete").addEventListener("click", async () => {
+  const ev = S.events.find(x => x.id === editingId); if(!ev) return;
+  const n = (ev.attendees || []).length;
+  const ok = await confirmDialog("Termin löschen?",
+    `„${ev.title}“ wird für alle gelöscht.` + (n ? ` ${n === 1 ? "Die angemeldete Person bekommt" : `Die ${n} Angemeldeten bekommen`} eine Absage.` : ""), "Löschen");
+  if(!ok) return;
+  const btn = $("evDelete"); btn.disabled = true;
+  try{
+    await api("event_delete", { id:ev.id });
+    S.events = S.events.filter(x => x.id !== ev.id);
+    closeModal("evSheet"); render();
+    toast("Termin gelöscht.");
+  }catch(ex){
+    if(ex.code === "bad_key"){ closeModal("evSheet"); showGate("badkey"); }
+    else { $("evErr").textContent = ex.message || "Löschen hat nicht geklappt."; $("evErr").hidden = false; if(ex.code === "bad_token"){ dropToken(false); openJoin(); } }
+  }finally{ btn.disabled = false; }
+});
+
+/* =========================================================================
+   Einstellungen + Push
+   ========================================================================= */
+function isIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+function isStandalone(){ return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); }
+function pushSupport(){
+  if(DEMO) return { ok:false, why:"Im Demo-Modus gibt es keine Push-Mitteilungen – sobald der Kalender verbunden ist, lassen sie sich hier einschalten." };
+  const has = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+  if(!has){
+    if(isIOS() && !isStandalone()) return { ok:false, why:"Auf dem iPhone gibt es Mitteilungen nur, wenn du die Seite über „Teilen → Zum Home-Bildschirm“ installierst und den Kalender von dort öffnest." };
+    return { ok:false, why:"Dieser Browser kann keine Push-Mitteilungen empfangen – die E-Mail-Benachrichtigung funktioniert trotzdem." };
+  }
+  if(!S.vapid) return { ok:false, why:"Push ist auf dem Server noch nicht eingerichtet – bis dahin kommt alles per E-Mail." };
+  if(Notification.permission === "denied") return { ok:false, why:"Mitteilungen sind für diese Seite in den Browser-Einstellungen blockiert. Erlaubst du sie dort, kannst du Push hier einschalten." };
+  return { ok:true };
+}
+const SW_SCOPE = "./kalender";
+async function pushRegistration(create){
+  let reg = await navigator.serviceWorker.getRegistration(SW_SCOPE);
+  if(!reg && create) reg = await navigator.serviceWorker.register("kalender-sw.js", { scope:SW_SCOPE });
+  return reg || null;
+}
+async function currentPushSub(){
+  try{ const reg = await pushRegistration(false); return reg ? await reg.pushManager.getSubscription() : null; }catch(e){ return null; }
+}
+function waitActive(reg){
+  if(reg.active) return Promise.resolve(reg);
+  return new Promise(res => {
+    const w = reg.installing || reg.waiting;
+    if(!w){ res(reg); return; }
+    w.addEventListener("statechange", () => { if(w.state === "activated") res(reg); });
+    setTimeout(() => res(reg), 8000);
+  });
+}
+function b64uToU8(s){
+  const b = (s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g,"+").replace(/_/g,"/");
+  const raw = atob(b); return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+async function enablePush(){
+  // Erlaubnis zuerst und direkt im Klick anfragen (iOS verlangt eine Nutzergeste)
+  const perm = await Notification.requestPermission();
+  if(perm !== "granted"){ toast("Ohne Erlaubnis kann der Kalender keine Mitteilungen schicken.", true); return false; }
+  const reg = await waitActive(await pushRegistration(true));
+  let sub = await reg.pushManager.getSubscription();
+  if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:b64uToU8(S.vapid) });
+  await api("push_subscribe", { subscription: sub.toJSON() });
+  if(S.member && S.member.notify_push === false){ const { member } = await api("me_update", { notify_push:true }); setMember(member); }
+  return true;
+}
+async function disablePush(){
+  const sub = await currentPushSub();
+  if(!sub) return;
+  const endpoint = sub.endpoint;
+  try{ await sub.unsubscribe(); }catch(e){}
+  await api("push_unsubscribe", { endpoint });
+}
+
+async function openSettings(){
+  renderSettings();
+  openModal("setSheet");
+  if(getToken()){ await refreshMe(false); if(modalStack.some(m => m.id === "setSheet")) renderSettings(); }
+}
+let settingsGen = 0;
+async function renderSettings(){
+  const gen = ++settingsGen;
+  const target = $("setBody"), body = document.createDocumentFragment();
+  const commit = () => { if(gen === settingsGen) target.replaceChildren(body); };
+  if(!getToken()){
+    body.append(h("p", { class:"lead" }, "Du bist auf diesem Gerät noch nicht beigetreten. Lesen geht auch so – zum Eintragen und Anmelden brauchst du nur Name und E-Mail."),
+      h("div", { class:"actions" }, h("button", { class:"btn primary", type:"button", onclick: () => { closeModal("setSheet"); openJoin(); } }, "Beitreten")));
+    commit(); return;
+  }
+  const m = S.member || { name:"", email:"", notify_email:true, notify_push:true };
+  body.append(h("p", { class:"lead" }, m.email ? `Verbunden als ${m.name} (${m.email}). Deine Adresse sieht nur du.` : "Dieses Gerät ist mit dem Kalender verbunden."));
+
+  // Name
+  const nameIn = h("input", { type:"text", id:"sName", maxlength:"60", autocomplete:"name", "aria-label":"Name" }); nameIn.value = m.name || "";
+  const nameBtn = h("button", { class:"btn", type:"submit" }, "Ändern");
+  const nameForm = h("form", { class:"inline", novalidate:true }, nameIn, nameBtn);
+  nameForm.addEventListener("submit", async e => {
+    e.preventDefault();
+    const n = nameIn.value.trim();
+    if(!n || n.length > LIMITS.name){ toast("Der Name muss 1 bis 60 Zeichen lang sein.", true); nameIn.focus(); return; }
+    if(n === m.name) return;
+    nameBtn.disabled = true;
+    try{ const { member } = await api("me_update", { name:n }); setMember(member); toast("Name geändert."); refresh(); }
+    catch(ex){ handleError(ex); }
+    finally{ nameBtn.disabled = false; }
+  });
+  body.append(h("div", { class:"set-block" }, h("h3", null, "Dein Name"), nameForm, h("p", { class:"note" }, "So sehen dich die anderen im Kalender.")));
+
+  // Benachrichtigungen
+  const block = h("div", { class:"set-block" }, h("h3", null, "Benachrichtigungen"));
+  const mail = h("input", { type:"checkbox", class:"switch", id:"sMail", role:"switch" }); mail.checked = m.notify_email !== false;
+  mail.addEventListener("change", async () => {
+    const want = mail.checked; mail.disabled = true;
+    try{ const { member } = await api("me_update", { notify_email:want }); setMember(member); }
+    catch(ex){ mail.checked = !want; handleError(ex); }
+    finally{ mail.disabled = false; }
+  });
+  block.append(h("div", { class:"switch-row" },
+    h("label", { for:"sMail" }, h("b", null, "E-Mail"), h("small", null, "Bei neuen Terminen, Anmeldungen und Änderungen.")), mail));
+
+  const ps = pushSupport();
+  if(!ps.ok){
+    block.append(h("div", { class:"switch-row" }, h("div", null, h("b", null, "Push auf diesem Gerät"), h("small", null, ps.why))));
+  } else {
+    const push = h("input", { type:"checkbox", class:"switch", id:"sPush", role:"switch" });
+    const sub = await currentPushSub();
+    push.checked = !!sub && m.notify_push !== false;
+    push.addEventListener("change", async () => {
+      const want = push.checked; push.disabled = true;
+      try{
+        const ok = want ? await enablePush() : (await disablePush(), true);
+        if(!ok) push.checked = false;
+        else toast(want ? "Push ist auf diesem Gerät an." : "Push ist auf diesem Gerät aus.");
+      }catch(ex){
+        push.checked = !want;
+        if(ex instanceof ApiError) handleError(ex);
+        else { console.error(ex); toast("Push ließ sich nicht einschalten: " + (ex && ex.message ? ex.message : "unbekannter Fehler"), true); }
+      }finally{ push.disabled = false; }
+    });
+    block.append(h("div", { class:"switch-row" },
+      h("label", { for:"sPush" }, h("b", null, "Push auf diesem Gerät"), h("small", null, "Mitteilung aufs Gerät, auch wenn die Seite zu ist.")), push));
+  }
+  body.append(block);
+
+  body.append(h("div", { class:"set-block" }, h("h3", null, "Dieses Gerät"),
+    h("p", { class:"note", style:"margin-bottom:8px" }, "Abmelden entfernt die Verbindung nur hier. Wieder verbinden geht über deine E-Mail-Adresse."),
+    h("button", { class:"btn danger", type:"button", onclick: async () => {
+      const ok = await confirmDialog("Auf diesem Gerät abmelden?", "Du kannst dich jederzeit wieder mit deiner E-Mail-Adresse verbinden.", "Abmelden");
+      if(!ok) return;
+      try{ await disablePush(); }catch(e){}
+      dropToken(false); closeModal("setSheet"); toast("Auf diesem Gerät abgemeldet.");
+    } }, "Auf diesem Gerät abmelden")));
+  commit();
+}
+
+/* =========================================================================
+   Gate (kein / falscher Schlüssel) und Start
+   ========================================================================= */
+function showGate(kind){
+  $("app").hidden = true; $("dock").hidden = true; $("gate").hidden = false;
+  modalStack.slice().reverse().forEach(m => closeModal(m.id));
+  const acts = $("gateActions"); acts.replaceChildren();
+  if(kind === "badkey"){
+    ls.del(K.key); ls.del(K.cache);
+    $("gateTitle").textContent = "Dieser Link passt nicht (mehr)";
+    $("gateText").textContent = "Der Kalender-Schlüssel in deinem Link ist ungültig – vielleicht wurde der Kalender neu eingerichtet. Bitte frag die Person, die dich eingeladen hat, nach dem aktuellen Einladungslink.";
+    $("gateText2").textContent = "";
+    setSync("err", "Ungültiger Link");
+  } else {
+    $("gateTitle").textContent = "Dir fehlt noch der Einladungslink";
+    $("gateText").textContent = "Dieser Kalender ist nur über einen Einladungslink erreichbar. Frag die Person, die dich eingeladen hat – sobald du den Link einmal geöffnet hast, merkt sich dieses Gerät den Zugang.";
+    $("gateText2").textContent = "Kein Konto, kein Passwort: Name und E-Mail reichen später zum Mitmachen.";
+    setSync("", "Kein Zugang");
+  }
+  if(DEMO){
+    acts.append(h("button", { class:"btn primary", type:"button", onclick: () => { ls.set(K.key, "demo"); start(); } }, "Demo ansehen"));
+  }
+}
+function start(){
+  $("gate").hidden = true; $("app").hidden = false; $("dock").hidden = false;
+  const cache = ls.json(K.cache);
+  if(cache && cache.key === getKey() && Array.isArray(cache.events)){
+    S.events = cache.events; S.vapid = cache.vapid || null; S.loadedAt = cache.at || 0;
+  }
+  render();
+  refresh();
+  if(getToken()) refreshMe(linkToken);
+  linkToken = false;
+}
+
+/* Abmelde-Link aus einer E-Mail: ?abmelden=<wert> (ohne Schlüssel) */
+function showUnsub(){
+  $("app").hidden = true; $("dock").hidden = true; $("gate").hidden = false;
+  setSync("", "E-Mail-Abmeldung");
+  $("gateTitle").textContent = "E-Mails abbestellen";
+  $("gateText").textContent = "Mit einem Klick bekommst du keine E-Mails mehr aus dem gemeinsamen Kalender. Einschalten kannst du sie jederzeit wieder in den Einstellungen.";
+  $("gateText2").textContent = "";
+  const acts = $("gateActions"); acts.replaceChildren();
+  const btn = h("button", { class:"btn primary", type:"button" }, "Keine E-Mails mehr erhalten");
+  const cleanUrl = () => {
+    try{ const p = new URLSearchParams(location.search); p.delete("abmelden"); const q = p.toString();
+      history.replaceState(history.state, "", location.pathname + (q ? "?" + q : "") + location.hash); }catch(e){}
+  };
+  const toCal = () => getKey() ? h("button", { class:"btn", type:"button", onclick: () => { unsubValue = null; start(); } }, "Zum Kalender") : null;
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; btn.textContent = "Einen Moment …";
+    try{
+      await api("unsubscribe", { unsub_token: unsubValue }, { bare:true });
+      cleanUrl();
+      $("gateTitle").textContent = "Abgemeldet";
+      $("gateText").textContent = "Du bekommst keine E-Mails mehr aus dem Kalender. Wenn du es dir anders überlegst: In den Einstellungen des Kalenders lässt sich die E-Mail-Benachrichtigung wieder einschalten.";
+      acts.replaceChildren(...[toCal()].filter(Boolean));
+      if(S.member){ S.member.notify_email = false; setMember(S.member); }
+    }catch(e){
+      if(e.code === "not_found"){
+        cleanUrl();
+        $("gateTitle").textContent = "Link ungültig";
+        $("gateText").textContent = "Dieser Abmelde-Link funktioniert nicht (mehr). Du kannst die E-Mails aber jederzeit in den Einstellungen des Kalenders abschalten.";
+        acts.replaceChildren(...[toCal()].filter(Boolean));
+      } else {
+        toast(e.message || "Das hat nicht geklappt. Bitte versuch es noch einmal.", true);
+        btn.disabled = false; btn.textContent = "Keine E-Mails mehr erhalten";
+      }
+    }
+  });
+  acts.append(btn);
+}
+
+$("mPrev").append(icon("left")); $("mNext").append(icon("right"));
+$("mPrev").addEventListener("click", () => shiftMonth(-1));
+$("mNext").addEventListener("click", () => shiftMonth(1));
+$("filterClear").addEventListener("click", () => { S.filterDay = null; renderMonth(); renderList(); });
+$("dRefresh").prepend(icon("refresh")); $("dRefresh").addEventListener("click", () => refresh(true));
+$("dNew").prepend(icon("plus")); $("dNew").addEventListener("click", () => openEventForm(null, S.filterDay && S.filterDay >= todayKey() ? S.filterDay : null));
+$("dSettings").append(icon("sliders")); $("dSettings").addEventListener("click", openSettings);
+
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden || $("app").hidden) return;
+  if(Date.now() - S.loadedAt > 15000) refresh();
+});
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.addEventListener("message", e => { if(e.data && e.data.type === "kalender-refresh") refresh(); });
+}
+setInterval(() => { if(!document.hidden && S.loadedAt && !S.loadFailed) setSync("ok", standText()); }, 60000);
+
+if(DEMO) $("demoPill").hidden = false;
+if(unsubValue !== null) showUnsub();
+else if(getKey()) start(); else showGate("nokey");
+</script>
+</body>
+</html>

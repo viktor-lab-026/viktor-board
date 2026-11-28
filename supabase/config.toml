@@ -1,0 +1,6 @@
+# Minimale Supabase-Konfiguration für den Eventkalender.
+project_id = "viktor-board"
+
+[functions.kalender]
+# Die Function prüft selbst den Kalender-Schlüssel; der Browser schickt kein JWT.
+verify_jwt = false
