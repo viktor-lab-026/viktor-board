@@ -1,0 +1,15 @@
+{
+  "name": "Gemeinsamer Kalender",
+  "short_name": "Kalender",
+  "description": "Termine eintragen, sehen wer kommt, sich anmelden",
+  "start_url": "./kalender.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4EEE6",
+  "theme_color": "#F4EEE6",
+  "lang": "de",
+  "icons": [
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
