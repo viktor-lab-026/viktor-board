@@ -25,7 +25,7 @@
     --field:rgba(255,255,255,.85); --field-edge:rgba(30,30,29,.16);
     --shine:rgba(255,255,255,.9); --shadow:0 10px 30px rgba(80,50,30,.10), 0 1px 2px rgba(80,50,30,.06);
     --blob1:#F2B8A2; --blob2:#E9D7BF; --blob3:#F7CDB8;
-    --ok:#4E7A5C; --scrim:rgba(30,20,14,.28);
+    --ok:#4E7A5C; --scrim:rgba(30,20,14,.28); --sheet:rgba(250,246,241,.95);
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme="light"]){
@@ -37,7 +37,7 @@
       --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
       --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
       --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
-      --ok:#8DBB9A; --scrim:rgba(0,0,0,.5);
+      --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
     }
   }
   :root[data-theme="dark"]{
@@ -49,7 +49,7 @@
     --field:rgba(255,255,255,.08); --field-edge:rgba(255,255,255,.2);
     --shine:rgba(255,255,255,.22); --shadow:0 10px 30px rgba(0,0,0,.35);
     --blob1:#6B2E20; --blob2:#3A2C22; --blob3:#5A2A1E;
-    --ok:#8DBB9A; --scrim:rgba(0,0,0,.5);
+    --ok:#8DBB9A; --scrim:rgba(0,0,0,.5); --sheet:rgba(38,32,28,.96);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0}
@@ -93,7 +93,6 @@
   .col{min-width:0}
   /* Handy: Mitmachen, Monat, Liste, Abo – in dieser Reihenfolge */
   #joinCard{order:0} #monthCard{order:1} .col{order:2} #subCard{order:3;margin-top:8px}
-  @media (max-width:899px){ .day{height:36px} }
   @media (min-width:900px){
     .layout{grid-template-columns:330px minmax(0,1fr);column-gap:22px;row-gap:0;align-items:start}
     .side{display:flex;flex-direction:column;gap:14px;min-width:0;grid-column:1;grid-row:1 / span 2;position:sticky;top:18px}
@@ -135,6 +134,7 @@
   .day.sel{background:var(--coral-soft)}
   .day .dots{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
   .day .dots i{width:5px;height:5px;border-radius:50%;background:var(--coral)}
+  @media (max-width:899px){ .day{height:36px;padding-bottom:5px} .day .dots{bottom:3px} }
 
   /* Liste */
   .filter{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 10px 16px;margin-bottom:14px;border-radius:999px}
@@ -185,7 +185,7 @@
   .sheet-bg{position:fixed;inset:0;z-index:10;background:var(--scrim);display:none;align-items:flex-end}
   .sheet-bg.show{display:flex}
   .sheet{width:100%;max-width:560px;margin:0 auto;max-height:94dvh;overflow:auto;overscroll-behavior:contain;
-    padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:var(--glass-strong)}
+    padding:22px 18px calc(env(safe-area-inset-bottom) + 18px);border-radius:28px 28px 0 0;background:var(--sheet)}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .sheet{background:var(--bg)} }
   @media (min-width:700px){
     .sheet-bg{align-items:center}
