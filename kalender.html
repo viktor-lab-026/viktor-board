@@ -1134,12 +1134,21 @@ function renderSub(){
     return;
   }
   $("subText").textContent = "Abonniere den Kalender, dann tauchen neue und geänderte Termine von selbst in deiner Kalender-App auf.";
-  acts.append(h("a", { class:"btn primary", href:webcalUrl() }, icon("sub"), "Kalender abonnieren"));
+  // Android kennt webcal:-Links nicht; dort führt der Weg über Google Kalender.
+  const android = /Android/i.test(navigator.userAgent);
+  const google = "https://calendar.google.com/calendar/render?cid=" + encodeURIComponent(webcalUrl());
+  if(android) acts.append(h("a", { class:"btn primary", href:google, target:"_blank", rel:"noopener" }, icon("sub"), "In Google Kalender abonnieren"));
+  else {
+    acts.append(h("a", { class:"btn primary", href:webcalUrl() }, icon("sub"), "Kalender abonnieren"));
+    acts.append(h("a", { class:"btn", href:google, target:"_blank", rel:"noopener" }, icon("sub"), "Google Kalender"));
+  }
   acts.append(h("button", { class:"btn", type:"button", onclick: async () => {
     const ok = await copyText(feedUrl());
     toast(ok ? "Abo-Adresse kopiert." : "Kopieren ging nicht – halte den Abonnieren-Knopf gedrückt und kopiere den Link.", !ok);
   } }, icon("copy"), "Adresse kopieren"));
-  $("subNote").textContent = "Die kopierte Adresse passt auch für Google Kalender („Per URL hinzufügen“).";
+  $("subNote").textContent = android
+    ? "Öffnet sich nur die Kalender-App, ohne dass etwas passiert: Adresse kopieren und am Computer auf calendar.google.com unter „Weitere Kalender“ → „Per URL“ einfügen. Der Kalender erscheint danach auch auf dem Handy. Google holt neue Termine nur alle paar Stunden ab."
+    : "Die kopierte Adresse passt auch für Google Kalender („Per URL hinzufügen“). Google holt neue Termine nur alle paar Stunden ab.";
 }
 
 /* =========================================================================
