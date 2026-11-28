@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Flamingo auf einem Skateboard">
+  <!-- Skateboard -->
+  <g transform="rotate(9 58 104)">
+    <rect x="22" y="99" width="74" height="8" rx="4" fill="#F4829E"/>
+    <circle cx="36" cy="111" r="5.5" fill="#F26B7A"/><circle cx="36" cy="111" r="2" fill="#FBDDE9"/>
+    <circle cx="82" cy="111" r="5.5" fill="#F26B7A"/><circle cx="82" cy="111" r="2" fill="#FBDDE9"/>
+  </g>
+  <!-- Beine, gekreuzt -->
+  <g fill="none" stroke="#7A5560" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M41 66 L52 83 L46 98 M46 98 l-7 1.5 M46 98 l5 2"/>
+    <path d="M50 66 L45 83 L68 101 M68 101 l-7 0 M68 101 l6 2"/>
+  </g>
+  <circle cx="52" cy="83" r="2.2" fill="#7A5560"/><circle cx="45" cy="83" r="2.2" fill="#7A5560"/>
+  <!-- Schwanzfedern -->
+  <path d="M28 52 L12 59 L26 60 L16 67 L34 64 Z" fill="#E8508F"/>
+  <!-- Hals -->
+  <path d="M58 58 C80 70 98 54 89 37 C83 26 81 17 87 13" fill="none" stroke="#F58CA8" stroke-width="7" stroke-linecap="round"/>
+  <!-- Körper -->
+  <ellipse cx="43" cy="54" rx="22" ry="14" transform="rotate(-8 43 54)" fill="#F58CA8"/>
+  <path d="M26 54 C34 43 52 41 61 50 C52 54 39 59 26 54 Z" fill="#F9A9C0"/>
+  <!-- Kopf und Schnabel -->
+  <circle cx="88" cy="13" r="7.5" fill="#F58CA8"/>
+  <path d="M93 8 Q104 10 103 21 L99 30 Q98 21 91 18 Z" fill="#FBDDE9"/>
+  <path d="M103 21 L99 30 Q98.600 25 96.500 22 Z" fill="#2A2226"/>
+  <!-- Wackelauge -->
+  <circle cx="88" cy="11" r="4.6" fill="#fff" stroke="#2A2226" stroke-width=".8"/>
+  <circle cx="89.200" cy="12" r="2.1" fill="#2A2226"/>
+</svg>
