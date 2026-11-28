@@ -204,6 +204,13 @@
   input.switch:checked::before{transform:translateX(20px)}
   input.switch:disabled{opacity:.5}
   .set-block{margin:6px 0 16px}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+  .swatch,.swatch-pick{width:40px;height:40px;border-radius:50%;border:2px solid var(--edge);box-shadow:var(--shadow);cursor:pointer;padding:0;flex:none}
+  .swatch[aria-pressed="true"]{outline:3px solid var(--ink);outline-offset:2px}
+  .swatch-pick{-webkit-appearance:none;appearance:none;background:conic-gradient(#f66,#fc6,#6c6,#6cf,#96f,#f6c,#f66);overflow:hidden}
+  .swatch-pick::-webkit-color-swatch-wrapper{padding:0}
+  .swatch-pick::-webkit-color-swatch{border:0;border-radius:50%;opacity:0}
+  .swatch-pick::-moz-color-swatch{border:0;opacity:0}
   .set-block h3{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);margin:0 0 6px}
   .inline{display:flex;gap:8px;align-items:stretch}
   .inline input{flex:1;min-width:0}
@@ -384,7 +391,7 @@ const API_URL = String(CFG.api || "").trim();
 const DEMO = !API_URL;
 const TZ = "Europe/Berlin";
 const LIMITS = { title:120, description:2000, location:200, name:60 };
-const K = { key:"kal-key", token:"kal-token", member:"kal-member", cache:"kal-cache", draft:"kal-draft", demo:"kal-demo-db" };
+const K = { key:"kal-key", token:"kal-token", member:"kal-member", cache:"kal-cache", draft:"kal-draft", demo:"kal-demo-db", accent:"kal-accent" };
 const DAY = 864e5;
 
 const $ = id => document.getElementById(id);
@@ -399,6 +406,58 @@ const getKey = () => ls.get(K.key) || "";
 const getToken = () => ls.get(K.token) || "";
 
 // DOM-Helfer: Texte landen immer als Textknoten (nie innerHTML – Inhalte stammen von Fremden).
+/* =========================================================================
+   Farben (pro Gerät wählbar, Standard Pink)
+   ========================================================================= */
+const THEMES = [["Pink","#E8508F"],["Koralle","#D96548"],["Lila","#8A5BD6"],["Blau","#3F7FD9"],["Grün","#3E9B6E"]];
+const DEFAULT_ACCENT = THEMES[0][1];
+function hexToHsl(hex){
+  const n = parseInt(hex.slice(1), 16), r = (n>>16&255)/255, g = (n>>8&255)/255, b = (n&255)/255;
+  const mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2, d = mx-mn;
+  let hh = 0, sat = 0;
+  if(d){ sat = d / (1 - Math.abs(2*l-1)); hh = mx===r ? ((g-b)/d)%6 : mx===g ? (b-r)/d+2 : (r-g)/d+4; hh = (hh*60+360)%360; }
+  return [hh, sat*100, l*100];
+}
+function hslToRgb(hh, sat, l){
+  sat/=100; l/=100; const k = n => (n + hh/30) % 12, a = sat*Math.min(l,1-l);
+  const f = n => l - a*Math.max(-1, Math.min(k(n)-3, 9-k(n), 1));
+  return [f(0), f(8), f(4)];
+}
+function lum(rgb){ const c = rgb.map(v => v<=.03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4)); return .2126*c[0]+.7152*c[1]+.0722*c[2]; }
+function contrast(a, b){ const x = lum(a), y = lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
+function applyAccent(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||"")) hex = DEFAULT_ACCENT;
+  const [hh, s0] = hexToHsl(hex), sat = Math.max(35, Math.min(s0, 85));
+  const css = (S_, l, a) => a==null ? `hsl(${hh.toFixed(0)} ${S_.toFixed(0)}% ${l}%)` : `hsl(${hh.toFixed(0)} ${S_.toFixed(0)}% ${l}% / ${a})`;
+  const bg = [hh, Math.min(sat,70), 97], white = [1,1,1];
+  // Schrift- und Schaltflächenton so weit abdunkeln, bis der Kontrast 4.5:1 erreicht
+  let inkL = 46; while(inkL > 12 && contrast(hslToRgb(hh, sat, inkL), hslToRgb(...bg)) < 4.6) inkL--;
+  let btnL = 50; while(btnL > 12 && contrast(hslToRgb(hh, sat, btnL), white) < 4.6) btnL--;
+  const st = document.documentElement.style, set = (k,v) => st.setProperty(k, v);
+  set("--bg", css(bg[1], 97)); set("--coral", css(sat, 61)); set("--coral-ink", css(sat, inkL)); set("--coral-btn", css(sat, btnL));
+  set("--coral-soft", css(sat, 61, .14)); set("--blob1", css(Math.min(sat+8,90), 85)); set("--blob2", css(sat, 93)); set("--blob3", css(sat, 88));
+  set("--sheet", css(Math.min(sat,70), 98, .96));
+  const [r,g,b] = hslToRgb(...bg).map(v => Math.round(v*255).toString(16).padStart(2,"0"));
+  const meta = document.querySelector('meta[name="theme-color"]'); if(meta) meta.content = `#${r}${g}${b}`;
+  return hex;
+}
+function getAccent(){ const v = ls.get(K.accent); return /^#[0-9a-f]{6}$/i.test(v||"") ? v : DEFAULT_ACCENT; }
+function setAccent(hex){ if(hex.toLowerCase() === DEFAULT_ACCENT.toLowerCase()) ls.del(K.accent); else ls.set(K.accent, hex); applyAccent(hex); }
+if(ls.get(K.accent)) applyAccent(getAccent());
+function colorBlock(){
+  const row = h("div", { class:"swatches", role:"group", "aria-label":"Farbe wählen" });
+  const pick = h("input", { type:"color", class:"swatch-pick", "aria-label":"Eigene Farbe" });
+  const mark = () => { const cur = getAccent().toLowerCase(); pick.value = cur;
+    row.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.c.toLowerCase() === cur))); };
+  for(const [name, hex] of THEMES){
+    const b = h("button", { type:"button", class:"swatch", title:name, "aria-label":name, onclick: () => { setAccent(hex); mark(); } });
+    b.dataset.c = hex; b.style.background = hex; row.append(b);
+  }
+  pick.addEventListener("input", () => { setAccent(pick.value); mark(); });
+  row.append(pick); mark();
+  return h("div", { class:"set-block" }, h("h3", null, "Farbe"), row, h("p", { class:"note" }, "Gilt nur auf diesem Gerät. Der bunte Kreis öffnet die freie Farbwahl."));
+}
+
 function h(tag, props, ...kids){
   const el = document.createElement(tag);
   if(props) for(const [k,v] of Object.entries(props)){
@@ -1393,6 +1452,7 @@ async function renderSettings(){
   if(!getToken()){
     body.append(h("p", { class:"lead" }, "Du bist auf diesem Gerät noch nicht beigetreten. Lesen geht auch so – zum Eintragen und Anmelden brauchst du nur Name und E-Mail."),
       h("div", { class:"actions" }, h("button", { class:"btn primary", type:"button", onclick: () => { closeModal("setSheet"); openJoin(); } }, "Beitreten")));
+    body.append(colorBlock());
     commit(); return;
   }
   const m = S.member || { name:"", email:"", notify_email:true, notify_push:true };
@@ -1458,6 +1518,7 @@ async function renderSettings(){
       try{ await disablePush(); }catch(e){}
       dropToken(false); closeModal("setSheet"); toast("Auf diesem Gerät abgemeldet.");
     } }, "Auf diesem Gerät abmelden")));
+  body.append(colorBlock());
   commit();
 }
 
